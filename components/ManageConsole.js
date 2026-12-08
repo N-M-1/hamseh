@@ -464,7 +464,7 @@ export default function ManageConsole({ handle }) {
               <div className="reply-box">
                 <label className="field-label" htmlFor="reply">
                   {current.status === 'published' ? 'تعديل الرد' : 'اكتب رد علني'}
-                  <span className="field-hint">{reply.length} / 400</span>
+                  <span className="field-hint" dir="ltr">{reply.length} / 400</span>
                 </label>
                 <textarea
                   id="reply"

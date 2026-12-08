@@ -24,7 +24,7 @@ export default function LetterDemo() {
           <span className="seal-dot" aria-hidden="true" />
           معاينة
         </span>
-        <span className="counter" data-near={near}>
+        <span className="counter" data-near={near} dir="ltr">
           {value.length} / {MAX}
         </span>
       </div>

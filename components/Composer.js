@@ -93,7 +93,7 @@ export default function Composer({ handle, name, question, paused }) {
             autoFocus
           />
           <div className="compose-foot">
-            <span className="counter" data-near={near}>
+            <span className="counter" data-near={near} dir="ltr">
               {text.length} / {MAX}
             </span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>

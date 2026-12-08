@@ -171,7 +171,7 @@ export default function ClaimForm() {
 
       {error ? <p className="err" role="alert">{error}</p> : null}
 
-      <button className="btn btn-primary" type="submit" disabled={busy || !handle}>
+      <button className="btn btn-primary" type="submit" disabled={busy}>
         {busy ? 'بيتعمل…' : 'اعمل الصفحة'}
       </button>
       <p className="form-note">
