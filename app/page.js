@@ -120,6 +120,12 @@ export default function Home() {
               </div>
             </div>
           </div>
+
+          <div className="cta-row">
+            <Link className="btn btn-ghost btn-sm" href="/u/demo">
+              شوف صفحة كاملة كمثال
+            </Link>
+          </div>
         </div>
       </section>
 
