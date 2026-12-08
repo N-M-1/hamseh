@@ -493,7 +493,21 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .side-counts span { font-size: 0.66rem; color: var(--ink-3); }
 .side-block { display: grid; gap: 8px; }
 .side-block h4 { margin: 0; font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.16em; color: var(--ink-3); font-weight: 500; }
-.side-link { font-size: 0.82rem; color: var(--ink-2); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+.side-link {
+  font-size: 0.82rem;
+  color: var(--ink-2);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: start;
+  justify-self: start;
+}
 .side-link:hover { color: var(--accent-ink); }
 .side-settings summary { cursor: pointer; font-size: 0.82rem; color: var(--ink-2); list-style: none; display: flex; justify-content: space-between; align-items: center; }
 .side-settings summary::-webkit-details-marker { display: none; }
