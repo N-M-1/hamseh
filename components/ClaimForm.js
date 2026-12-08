@@ -129,7 +129,7 @@ export default function ClaimForm() {
         {busy ? '…' : check === 'taken' ? 'الاسم ماخوذ' : user ? 'اعمل صفحتي' : 'ابدأ'}
       </button>
       <p className="claim-foot">
-        {user ? 'دقيقة واحدة.' : 'محتاج حساب صغير الأول — بجوجل أو إيميل.'}
+        {user ? 'دقيقة واحدة.' : 'محتاج حساب صغير الأول.'}
       </p>
     </form>
   );
