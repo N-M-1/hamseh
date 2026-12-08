@@ -773,17 +773,22 @@ kbd { font-family: var(--font-mono); font-size: 0.66rem; border: 1px solid var(-
   justify-self: center;
 }
 
-/* paint wipe */
-.wipe {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  pointer-events: none;
-  clip-path: circle(0% at var(--ox) var(--oy));
-  transition: clip-path 620ms cubic-bezier(0.6, 0.02, 0.3, 1);
-  will-change: clip-path;
+/* theme change: both themes are rendered in full and only the boundary between
+   them slides, so the words stay on screen the whole way through */
+html[data-wipe]::view-transition-old(root),
+html[data-wipe]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
-.wipe.on { clip-path: circle(150% at var(--ox) var(--oy)); }
+
+html[data-wipe]::view-transition-new(root) {
+  animation: hamseh-wipe 620ms cubic-bezier(0.6, 0.02, 0.3, 1) both;
+}
+
+@keyframes hamseh-wipe {
+  from { clip-path: circle(0% at var(--wipe-x, 100%) var(--wipe-y, 0%)); }
+  to { clip-path: circle(150% at var(--wipe-x, 100%) var(--wipe-y, 0%)); }
+}
 
 /* dark theme */
 html[data-theme="dark"] {
