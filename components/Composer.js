@@ -88,7 +88,7 @@ export default function Composer({ handle, name, question, paused }) {
             value={text}
             maxLength={MAX}
             onChange={(e) => setText(e.target.value)}
-            placeholder="اكتب اللي في نفسك… الطرف التاني مش هيعرف مين انت."
+            placeholder="اكتب همستك…"
             aria-label="نص الهمسة"
             autoFocus
           />
@@ -111,8 +111,7 @@ export default function Composer({ handle, name, question, paused }) {
       {error ? <p className="err" role="alert">{error}</p> : null}
 
       <p className="form-note" style={{ marginBlockStart: 18 }}>
-        الهمسة بتوصل لصاحبة الصفحة لوحده. مفيش لينكات ولا أرقام، والكلام الجارح
-        بيتمنع قبل ما يوصل. اسمك مش بيظهر ولا بيتسجل.
+        اسمك مش بيظهر. مفيش لينكات ولا أرقام.
       </p>
     </form>
   );

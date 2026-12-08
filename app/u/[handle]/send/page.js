@@ -19,7 +19,7 @@ export default async function SendPage({ params }) {
   return (
     <div className="shell compose-wrap">
       <Link href={`/u/${handle}`} className="mono" style={{ textDecoration: 'none' }}>
-        → رجوع لصفحة {profile.name}
+        → {profile.name}
       </Link>
       <div style={{ marginBlockStart: 18 }}>
         <Composer

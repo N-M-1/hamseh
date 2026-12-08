@@ -1,11 +1,19 @@
 import { NextResponse } from 'next/server';
-import { getProfile, saveProfile, hashKey, ownerKey } from '@/lib/store';
-import { HANDLE_RE, RESERVED, cleanLine, cleanText, moderate } from '@/lib/safety';
+import { getProfile, saveProfile } from '@/lib/store';
+import { currentUserId } from '@/lib/auth';
+import { getUserById, saveUser } from '@/lib/users';
+import { HANDLE_RE, RESERVED, cleanLine, moderate } from '@/lib/safety';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function POST(req) {
+  const uid = await currentUserId();
+  if (!uid) return NextResponse.json({ error: 'محتاج تسجيل دخول', code: 'auth' }, { status: 401 });
+
+  const user = await getUserById(uid);
+  if (!user) return NextResponse.json({ error: 'محتاج تسجيل دخول', code: 'auth' }, { status: 401 });
+
   let body;
   try {
     body = await req.json();
@@ -15,46 +23,47 @@ export async function POST(req) {
 
   const handle = String(body.handle || '').trim().toLowerCase();
   if (!HANDLE_RE.test(handle)) {
-    return NextResponse.json(
-      { error: 'الاسم لازم يكون من ٣ لـ ٢٠ حرف إنجليزي صغير، أرقام أو _' },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: 'من ٣ لـ ٢٠ حرف إنجليزي صغير أو أرقام أو _' }, { status: 400 });
   }
   if (RESERVED.has(handle)) {
-    return NextResponse.json({ error: 'الاسم ده محجوز، جرّب اسم تاني' }, { status: 409 });
+    return NextResponse.json({ error: 'الاسم ده محجوز' }, { status: 409 });
   }
 
-  const name = cleanLine(body.name, 40);
-  const bio = cleanLine(body.bio, 160);
+  const name = cleanLine(body.name, 40) || user.name;
   const question = cleanLine(body.question, 120);
 
-  for (const value of [name, bio, question]) {
-    if (value && !moderate(value).ok) {
-      return NextResponse.json({ error: 'فيه كلام مش مناسب في البيانات' }, { status: 400 });
+  for (const value of [name, question]) {
+    if (!value) continue;
+    const verdict = moderate(value);
+    if (!verdict.ok) {
+      return NextResponse.json({ error: verdict.reason }, { status: 400 });
     }
   }
 
+  if (user.handle) {
+    return NextResponse.json({ error: 'عندك صفحة بالفعل', handle: user.handle }, { status: 409 });
+  }
   if (await getProfile(handle)) {
     return NextResponse.json({ error: 'الاسم ده ماخوذ', code: 'taken' }, { status: 409 });
   }
 
-  const key = ownerKey();
   const profile = {
     handle,
-    name: name || handle,
-    bio: bio || '',
-    question: question || '',
+    name,
+    bio: '',
+    question,
     paused: false,
+    ownerId: uid,
     createdAt: Date.now(),
-    ownerKeyHash: hashKey(key),
-    v: 1,
+    v: 2,
   };
   await saveProfile(profile);
 
   const check = await getProfile(handle);
-  if (!check || check.ownerKeyHash !== profile.ownerKeyHash) {
+  if (!check || check.ownerId !== uid) {
     return NextResponse.json({ error: 'الاسم ده ماخوذ', code: 'taken' }, { status: 409 });
   }
 
-  return NextResponse.json({ ok: true, handle, key, managePath: `/manage/${handle}#k=${key}` });
+  await saveUser({ ...user, handle });
+  return NextResponse.json({ ok: true, handle });
 }

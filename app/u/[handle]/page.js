@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getProfile, listMessages } from '@/lib/store';
-import { formatDay } from '@/lib/format';
 import CopyButton from '@/components/CopyButton';
 
 export const dynamic = 'force-dynamic';
@@ -12,11 +11,8 @@ export async function generateMetadata({ params }) {
   if (!profile) return { title: 'صفحة مش موجودة' };
   return {
     title: `${profile.name} (@${handle})`,
-    description: profile.bio || `ابعت همسة مجهولة لـ ${profile.name} — من غير ما يعرف مين انت.`,
-    openGraph: {
-      title: `${profile.name} على همسة`,
-      description: profile.question || profile.bio || 'ابعت همسة مجهولة.',
-    },
+    description: profile.question || `ابعت همسة مجهولة لـ ${profile.name}.`,
+    openGraph: { title: `${profile.name} على همسة`, description: profile.question || 'ابعت همسة مجهولة.' },
   };
 }
 
@@ -33,23 +29,12 @@ export default async function ProfilePage({ params }) {
       <header className="profile-head">
         <div className="profile-top">
           <div className="rise">
-            <span className="handle">/u/{handle}</span>
+            <span className="handle" dir="ltr">/u/{handle}</span>
             <h1 className="profile-name">{profile.name}</h1>
             {profile.bio ? <p className="profile-bio">{profile.bio}</p> : null}
-            <div className="stats">
-              <div className="stat">
-                <b>{published.length}</b>
-                <span>رد علني</span>
-              </div>
-              <div className="stat">
-                <b>{formatDay(profile.createdAt)}</b>
-                <span>بدأ الصفحة</span>
-              </div>
-              <div className="stat">
-                <b>{profile.paused ? 'متوقف' : 'شغال'}</b>
-                <span>الاستقبال</span>
-              </div>
-            </div>
+            <p className="mono" style={{ marginBlockStart: 8 }}>
+              {published.length} رد علني
+            </p>
           </div>
 
           <span className={`chip ${profile.paused ? 'chip-off' : 'chip-live'}`}>
@@ -68,7 +53,7 @@ export default async function ProfilePage({ params }) {
         <div className="cta-row rise rise-3">
           {profile.paused ? (
             <button className="btn btn-primary" type="button" disabled>
-              الاستقبال متوقف دلوقتي
+              الاستقبال متوقف
             </button>
           ) : (
             <Link className="btn btn-primary" href={`/u/${handle}/send`}>
@@ -76,26 +61,14 @@ export default async function ProfilePage({ params }) {
             </Link>
           )}
           <CopyButton text={`/u/${handle}`} label="انسخ اللينك" />
-          <Link className="btn btn-quiet btn-sm" href="/">
-            اعمل صفحتك انت كمان
-          </Link>
         </div>
       </header>
 
-      <hr className="rule" style={{ marginBlockStart: 34 }} />
+      <hr className="rule" style={{ marginBlockStart: 30 }} />
 
       <section className="wall">
-        <div className="section-head">
-          <span className="kicker">الحيطة</span>
-          <h2 className="section-title" style={{ fontSize: '1.5rem' }}>
-            اللي اتقال واترد عليه
-          </h2>
-        </div>
-
         {published.length === 0 ? (
-          <div className="empty">
-            لسه مفيش ردود علنية. أول همسة ممكن تكون منك.
-          </div>
+          <div className="empty">لسه مفيش ردود علنية. أول همسة ممكن تكون منك.</div>
         ) : (
           published.map((message) => (
             <article className="exchange rise" key={message.id}>
@@ -104,7 +77,7 @@ export default async function ProfilePage({ params }) {
                 <div className="letter-foot">
                   <span className="seal">
                     <span className="seal-dot" aria-hidden="true" />
-                    همسة مجهولة
+                    مجهولة
                   </span>
                   <span className="mono">ردّ علني</span>
                 </div>

@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useAuth } from '@/components/AuthProvider';
 
 const HANDLE_RE = /^[a-z0-9_]{3,20}$/;
 
 export default function ClaimForm() {
+  const { user, ready, openAuth, refresh } = useAuth();
   const [handle, setHandle] = useState('');
-  const [name, setName] = useState('');
   const [question, setQuestion] = useState('');
   const [check, setCheck] = useState('idle');
   const [error, setError] = useState('');
@@ -17,12 +18,8 @@ export default function ClaimForm() {
 
   useEffect(() => {
     setError('');
-    if (!handle) {
-      setCheck('idle');
-      return;
-    }
-    if (!HANDLE_RE.test(handle)) {
-      setCheck('invalid');
+    if (!handle || !HANDLE_RE.test(handle)) {
+      setCheck(handle ? 'invalid' : 'idle');
       return;
     }
     setCheck('checking');
@@ -34,15 +31,19 @@ export default function ClaimForm() {
       } catch {
         setCheck('idle');
       }
-    }, 420);
+    }, 400);
     return () => clearTimeout(timer.current);
   }, [handle]);
 
   async function submit(event) {
     event.preventDefault();
     setError('');
+    if (!user) {
+      openAuth('signup');
+      return;
+    }
     if (!HANDLE_RE.test(handle)) {
-      setError('اللينك لازم يكون من ٣ لـ ٢٠ حرف إنجليزي صغير أو أرقام.');
+      setError('من ٣ لـ ٢٠ حرف إنجليزي صغير');
       return;
     }
     setBusy(true);
@@ -50,133 +51,85 @@ export default function ClaimForm() {
       const res = await fetch('/api/claim', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ handle, name, question }),
+        body: JSON.stringify({ handle, question }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || 'حصلت مشكلة، جرّب تاني.');
+        setError(data.error || 'حصلت مشكلة');
         setBusy(false);
         return;
       }
-      try {
-        localStorage.setItem(`hamseh:key:${data.handle}`, data.key);
-      } catch {
-        /* private mode */
-      }
-      setCreated({ ...data, url: `${window.location.origin}/manage/${data.handle}#k=${data.key}` });
+      await refresh();
+      setCreated(data.handle);
     } catch {
-      setError('مش قادر أوصل للسيرفر، جرّب تاني.');
+      setError('مش قادر أوصل للسيرفر');
     }
     setBusy(false);
   }
 
+  if (!ready) return <div className="claim-card skeleton" aria-hidden="true" />;
+
   if (created) {
     return (
-      <div className="card stack rise">
-        <div className="stack-sm">
-          <span className="kicker">الصفحة جاهزة</span>
-          <h2 className="card-title">صفحتك بقت على /u/{created.handle}</h2>
+      <div className="claim-card stack-sm rise">
+        <p className="claim-title">صفحتك جاهزة</p>
+        <div className="claim-link" dir="ltr">/u/{created}</div>
+        <div className="row-gap">
+          <Link className="btn btn-primary" href="/inbox">
+            افتح صندوقي
+          </Link>
+          <Link className="btn btn-ghost" href={`/u/${created}`}>
+            شوف صفحتي
+          </Link>
         </div>
-        <div className="stack-sm">
-          <span className="field-label">لينك لوحة التحكم — ده مفتاحك</span>
-          <div
-            className="input mono"
-            style={{ display: 'flex', alignItems: 'center', height: 'auto', minHeight: 46, padding: '10px 12px', overflowWrap: 'anywhere', direction: 'ltr', textAlign: 'left', fontSize: '0.74rem' }}
-          >
-            {created.url}
-          </div>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              onClick={() => navigator.clipboard?.writeText(created.url)}
-            >
-              انسخ اللينك
-            </button>
-            <Link className="btn btn-primary btn-sm" href={`/manage/${created.handle}#k=${created.key}`}>
-              افتح لوحة التحكم
-            </Link>
-          </div>
+      </div>
+    );
+  }
+
+  if (user?.handle) {
+    return (
+      <div className="claim-card stack-sm rise">
+        <p className="claim-title">صفحتك: <span dir="ltr">/u/{user.handle}</span></p>
+        <div className="row-gap">
+          <Link className="btn btn-primary" href="/inbox">
+            صندوقي
+          </Link>
+          <Link className="btn btn-ghost" href={`/u/${user.handle}`}>
+            صفحتي
+          </Link>
         </div>
-        <p className="form-note">
-          اللينك ده هو مفتاحك الوحيد — مفيش استرجاع بإيميل. احفظه في مكان آمن
-          (ملاحظة على الموبايل أو مدير باسورد). اللي معاه اللينك يقدر يدخل على صفحتك.
-        </p>
-        <Link className="btn btn-quiet" href={`/u/${created.handle}`} style={{ justifySelf: 'start' }}>
-          شوف صفحتك العامة
-        </Link>
       </div>
     );
   }
 
   return (
-    <form className="card stack" onSubmit={submit}>
-      <div className="stack-sm">
-        <span className="kicker">ابدأ في دقيقة</span>
-        <h2 className="card-title">اعمل صفحتك</h2>
-        <p className="card-sub">من غير إيميل ولا باسورد. اللينك هو كل حاجة.</p>
-      </div>
-
-      <div className="field">
-        <label className="field-label" htmlFor="handle">
-          لينك صفحتك
-          {check === 'checking' ? <span className="field-hint">بيسأل…</span> : null}
-          {check === 'free' ? <span className="field-hint" style={{ color: 'var(--sage)' }}>متاح</span> : null}
-          {check === 'taken' ? <span className="field-hint" style={{ color: 'var(--accent-ink)' }}>ماخوذ</span> : null}
-        </label>
-        <div className="prefix">
-          <span className="prefix-tag">/u/</span>
-          <input
-            id="handle"
-            value={handle}
-            onChange={(e) => setHandle(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
-            placeholder="your_name"
-            autoComplete="off"
-            spellCheck={false}
-            maxLength={20}
-            required
-          />
-        </div>
-        {check === 'invalid' ? <span className="field-hint">حروف إنجليزي صغيرة وأرقام و _ بس</span> : null}
-      </div>
-
-      <div className="field">
-        <label className="field-label" htmlFor="name">
-          الاسم اللي يظهر على الصفحة
-        </label>
+    <form className="claim-card" onSubmit={submit}>
+      <div className="prefix">
+        <span className="prefix-tag">/u/</span>
         <input
-          id="name"
-          className="input"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="اسمك أو لقبك"
-          maxLength={40}
+          value={handle}
+          onChange={(event) => setHandle(event.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
+          placeholder="اسمك"
+          maxLength={20}
+          autoComplete="off"
+          spellCheck={false}
+          aria-label="لينك صفحتك"
         />
       </div>
-
-      <div className="field">
-        <label className="field-label" htmlFor="question">
-          سؤال تفتح بيه الباب
-          <span className="field-hint">اختياري</span>
-        </label>
-        <input
-          id="question"
-          className="input"
-          value={question}
-          onChange={(e) => setQuestion(e.target.value)}
-          placeholder="مثال: إيه أول انطباع أخدته عني؟"
-          maxLength={120}
-        />
-      </div>
-
+      <input
+        className="input"
+        value={question}
+        onChange={(event) => setQuestion(event.target.value)}
+        placeholder="سؤال تسأله للناس (اختياري)"
+        maxLength={120}
+        aria-label="سؤالك"
+      />
       {error ? <p className="err" role="alert">{error}</p> : null}
-
       <button className="btn btn-primary" type="submit" disabled={busy}>
-        {busy ? 'بيتعمل…' : 'اعمل الصفحة'}
+        {busy ? '…' : check === 'taken' ? 'الاسم ماخوذ' : user ? 'اعمل صفحتي' : 'ابدأ'}
       </button>
-      <p className="form-note">
-        بالاستمرار انت موافق على القواعد: مفيش لينكات ولا أرقام ولا سب. الصفحة
-        مجانية ومفيش إعلانات.
+      <p className="claim-foot">
+        {user ? 'دقيقة واحدة.' : 'محتاج حساب صغير الأول — بجوجل أو إيميل.'}
       </p>
     </form>
   );

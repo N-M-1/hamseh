@@ -12,8 +12,7 @@ const TABS = [
   { id: 'archived', label: 'الأرشيف' },
 ];
 
-export default function ManageConsole({ handle }) {
-  const [key, setKey] = useState('');
+export default function InboxConsole() {
   const [status, setStatus] = useState('loading');
   const [data, setData] = useState(null);
   const [tab, setTab] = useState('all');
@@ -22,64 +21,38 @@ export default function ManageConsole({ handle }) {
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState('');
   const [settings, setSettings] = useState({ name: '', bio: '', question: '' });
-  const [savingSettings, setSavingSettings] = useState(false);
+  const [saving, setSaving] = useState(false);
   const replyRef = useRef(null);
 
-  function flash(message) {
+  const flash = useCallback((message) => {
     setToast(message);
-    setTimeout(() => setToast(''), 2400);
-  }
+    setTimeout(() => setToast(''), 2200);
+  }, []);
 
-  useEffect(() => {
-    let found = '';
+  const load = useCallback(async () => {
     try {
-      const match = (window.location.hash || '').match(/k=([A-Za-z0-9_-]+)/);
-      if (match) {
-        found = match[1];
-        localStorage.setItem(`hamseh:key:${handle}`, found);
-        window.history.replaceState(null, '', `/manage/${handle}`);
-      } else {
-        found = localStorage.getItem(`hamseh:key:${handle}`) || '';
-      }
+      const res = await fetch('/api/me', { cache: 'no-store' });
+      if (!res.ok) return setStatus('error');
+      const json = await res.json();
+      setData(json);
+      setSettings({
+        name: json.profile?.name || '',
+        bio: json.profile?.bio || '',
+        question: json.profile?.question || '',
+      });
+      setSelected((prev) => {
+        if (prev && json.messages.some((m) => m.id === prev)) return prev;
+        return json.messages[0]?.id || null;
+      });
+      setStatus('ready');
     } catch {
-      found = '';
+      setStatus('error');
     }
-    setKey(found);
-  }, [handle]);
-
-  const load = useCallback(
-    async (k) => {
-      try {
-        const res = await fetch(`/api/manage/${handle}`, {
-          headers: { 'x-hamseh-key': k },
-          cache: 'no-store',
-        });
-        if (res.status === 401) return setStatus('noauth');
-        if (res.status === 404) return setStatus('missing');
-        if (!res.ok) return setStatus('error');
-        const json = await res.json();
-        setData(json);
-        setSettings({
-          name: json.profile.name || '',
-          bio: json.profile.bio || '',
-          question: json.profile.question || '',
-        });
-        setSelected((prev) => {
-          if (prev && json.messages.some((m) => m.id === prev)) return prev;
-          return json.messages[0]?.id || null;
-        });
-        setStatus('ready');
-      } catch {
-        setStatus('error');
-      }
-    },
-    [handle]
-  );
+  }, []);
 
   useEffect(() => {
-    if (key) load(key);
-    else if (key === '') setStatus((s) => (s === 'loading' ? 'noauth' : s));
-  }, [key, load]);
+    load();
+  }, [load]);
 
   const messages = data?.messages || [];
   const counts = useMemo(
@@ -102,21 +75,19 @@ export default function ManageConsole({ handle }) {
 
   function patchLocal(id, patch) {
     setData((prev) =>
-      prev
-        ? { ...prev, messages: prev.messages.map((m) => (m.id === id ? { ...m, ...patch } : m)) }
-        : prev
+      prev ? { ...prev, messages: prev.messages.map((m) => (m.id === id ? { ...m, ...patch } : m)) } : prev
     );
   }
 
   async function sendAction(id, action, extra = {}) {
-    const res = await fetch(`/api/manage/${handle}/msg/${id}`, {
+    const res = await fetch(`/api/me/msg/${id}`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-hamseh-key': key },
+      headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ action, ...extra }),
     });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) {
-      flash(json.error || 'مش عارف أعمل ده دلوقتي.');
+      flash(json.error || 'مش عارف أعمل ده دلوقتي');
       return null;
     }
     patchLocal(id, json.message);
@@ -128,11 +99,7 @@ export default function ManageConsole({ handle }) {
     setReply(message.reply || '');
     if (message.status === 'new') {
       patchLocal(message.id, { status: 'read' });
-      fetch(`/api/manage/${handle}/msg/${message.id}`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-hamseh-key': key },
-        body: JSON.stringify({ action: 'read' }),
-      }).catch(() => {});
+      sendAction(message.id, 'read');
     }
   }
 
@@ -141,7 +108,7 @@ export default function ManageConsole({ handle }) {
     setBusy(true);
     const updated = await sendAction(current.id, 'publish', { reply });
     setBusy(false);
-    if (updated) flash('الرد اتنشر على صفحتك.');
+    if (updated) flash('اتنشر على صفحتك');
   }
 
   async function unpublish() {
@@ -149,7 +116,7 @@ export default function ManageConsole({ handle }) {
     setBusy(true);
     const updated = await sendAction(current.id, 'unpublish');
     setBusy(false);
-    if (updated) flash('الرد اتشال من العلني.');
+    if (updated) flash('اتشال من العلني');
   }
 
   async function archive() {
@@ -157,61 +124,56 @@ export default function ManageConsole({ handle }) {
     setBusy(true);
     const updated = await sendAction(current.id, current.status === 'archived' ? 'restore' : 'archive');
     setBusy(false);
-    if (updated) flash(updated.status === 'archived' ? 'اتأرشفت.' : 'رجعت للوارد.');
+    if (updated) flash(updated.status === 'archived' ? 'اتأرشف' : 'رجع للوارد');
   }
 
   async function remove() {
     if (!current) return;
-    if (!window.confirm('تحذف الهمسة دي نهائي؟ مش هترجع.')) return;
+    if (!window.confirm('تحذف الهمسة دي نهائي؟')) return;
     setBusy(true);
-    const res = await fetch(`/api/manage/${handle}/msg/${current.id}`, {
-      method: 'DELETE',
-      headers: { 'x-hamseh-key': key },
-    });
+    const res = await fetch(`/api/me/msg/${current.id}`, { method: 'DELETE' });
     setBusy(false);
     if (res.ok) {
-      setData((prev) =>
-        prev ? { ...prev, messages: prev.messages.filter((m) => m.id !== current.id) } : prev
-      );
+      setData((prev) => (prev ? { ...prev, messages: prev.messages.filter((m) => m.id !== current.id) } : prev));
       setSelected(null);
-      flash('اتحذفت.');
+      flash('اتحذفت');
     } else {
-      flash('مش عارف أحذفها دلوقتي.');
+      flash('مش عارف أحذفها');
     }
   }
 
   async function togglePause() {
     const next = !data.profile.paused;
     setData((prev) => ({ ...prev, profile: { ...prev.profile, paused: next } }));
-    const res = await fetch(`/api/manage/${handle}`, {
+    const res = await fetch('/api/me', {
       method: 'PATCH',
-      headers: { 'content-type': 'application/json', 'x-hamseh-key': key },
+      headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ paused: next }),
     });
     if (!res.ok) {
       setData((prev) => ({ ...prev, profile: { ...prev.profile, paused: !next } }));
-      flash('مش عارف أغيّر الحالة دلوقتي.');
+      flash('مش عارف أغيّر الحالة');
       return;
     }
-    flash(next ? 'الاستقبال اتوقف مؤقتًا.' : 'الاستقبال رجع شغال.');
+    flash(next ? 'الاستقبال اتوقف' : 'الاستقبال شغال');
   }
 
   async function saveSettings(event) {
     event.preventDefault();
-    setSavingSettings(true);
-    const res = await fetch(`/api/manage/${handle}`, {
+    setSaving(true);
+    const res = await fetch('/api/me', {
       method: 'PATCH',
-      headers: { 'content-type': 'application/json', 'x-hamseh-key': key },
+      headers: { 'content-type': 'application/json' },
       body: JSON.stringify(settings),
     });
     const json = await res.json().catch(() => ({}));
-    setSavingSettings(false);
+    setSaving(false);
     if (!res.ok) {
-      flash(json.error || 'مش عارف أحفظ.');
+      flash(json.error || 'مش عارف أحفظ');
       return;
     }
     setData((prev) => ({ ...prev, profile: json.profile }));
-    flash('اتحفظ.');
+    flash('اتحفظ');
   }
 
   useEffect(() => {
@@ -240,33 +202,17 @@ export default function ManageConsole({ handle }) {
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  if (status === 'loading') {
-    return <div className="empty">بيفتح لوحة التحكم…</div>;
-  }
+  if (status === 'loading') return <div className="empty">بيفتح…</div>;
+  if (status === 'error') return <div className="empty">حصلت مشكلة، حدّث الصفحة.</div>;
 
-  if (status === 'noauth' || status === 'missing') {
+  if (!data?.profile) {
     return (
-      <div className="card stack" style={{ maxWidth: 520 }}>
-        <h2 className="card-title">
-          {status === 'missing' ? 'الصفحة دي مش موجودة' : 'محتاج مفتاح الدخول'}
-        </h2>
-        <p className="form-note">
-          {status === 'missing'
-            ? 'مفيش صفحة بالاسم ده. اتأكد من اللينك.'
-            : 'لوحة التحكم بتتفتح من اللينك اللي أخدته وقت إنشاء الصفحة (فيه #k=). الصقه في الصفحة اللي قبل دي، أو افتح اللينك المحفوظ عندك.'}
-        </p>
-        <Link className="btn btn-primary btn-sm" href="/manage" style={{ justifySelf: 'start' }}>
-          إدخال المفتاح
+      <div className="claim-card stack-sm" style={{ maxWidth: 420, marginInline: 'auto' }}>
+        <p className="claim-title">لسه مفيش صفحة</p>
+        <p className="claim-foot">اعمل صفحتك الأول عشان يبقى لك صندوق.</p>
+        <Link className="btn btn-primary" href="/">
+          اعمل صفحة
         </Link>
-      </div>
-    );
-  }
-
-  if (status === 'error') {
-    return (
-      <div className="card stack" style={{ maxWidth: 520 }}>
-        <h2 className="card-title">حصلت مشكلة</h2>
-        <p className="form-note">مش قادر أجيب بيانات الصفحة دلوقتي. جرّب تحديث الصفحة.</p>
       </div>
     );
   }
@@ -275,9 +221,8 @@ export default function ManageConsole({ handle }) {
     <div className="console">
       <aside className="side">
         <div className="stack-sm">
-          <span className="mono">لوحة التحكم</span>
           <div className="side-name">{data.profile.name}</div>
-          <div className="side-handle">/u/{data.profile.handle}</div>
+          <div className="side-handle" dir="ltr">/u/{data.profile.handle}</div>
         </div>
 
         <div className="side-counts">
@@ -295,81 +240,57 @@ export default function ManageConsole({ handle }) {
           </div>
         </div>
 
-        <div className="side-block">
-          <h4>الحالة</h4>
-          <div className="toggle">
-            <span>{data.profile.paused ? 'الاستقبال متوقف' : 'بيستقبل همسات'}</span>
-            <button
-              type="button"
-              className="switch"
-              role="switch"
-              aria-checked={!data.profile.paused}
-              aria-label="تشغيل أو إيقاف استقبال الهمسات"
-              onClick={togglePause}
-            />
-          </div>
+        <div className="toggle">
+          <span>{data.profile.paused ? 'الاستقبال متوقف' : 'بيستقبل'}</span>
+          <button
+            type="button"
+            className="switch"
+            role="switch"
+            aria-checked={!data.profile.paused}
+            aria-label="استقبال الهمسات"
+            onClick={togglePause}
+          />
         </div>
 
         <div className="side-block">
-          <h4>اللينكات</h4>
-          <Link className="side-link" href={`/u/${handle}`} target="_blank">
-            صفحتك العامة ↗
+          <Link className="side-link" href={`/u/${data.profile.handle}`} target="_blank">
+            صفحتي ↗
           </Link>
-          <CopyButton text={`/u/${handle}`} label="انسخ لينك صفحتك" className="side-link" />
-          <CopyButton
-            text={`/manage/${handle}#k=${key}`}
-            label="انسخ لينك الدخول"
-            className="side-link"
-          />
+          <CopyButton text={`/u/${data.profile.handle}`} label="انسخ لينك صفحتي" className="side-link" />
         </div>
 
         <details className="side-settings side-block">
           <summary>تعديل الصفحة</summary>
           <form className="stack-sm" onSubmit={saveSettings} style={{ marginBlockStart: 10 }}>
-            <div className="field">
-              <label className="field-label" htmlFor="s-name">الاسم</label>
-              <input
-                id="s-name"
-                className="input"
-                style={{ height: 38 }}
-                value={settings.name}
-                maxLength={40}
-                onChange={(e) => setSettings({ ...settings, name: e.target.value })}
-              />
-            </div>
-            <div className="field">
-              <label className="field-label" htmlFor="s-bio">نبذة</label>
-              <input
-                id="s-bio"
-                className="input"
-                style={{ height: 38 }}
-                value={settings.bio}
-                maxLength={160}
-                placeholder="سطرين عنك"
-                onChange={(e) => setSettings({ ...settings, bio: e.target.value })}
-              />
-            </div>
-            <div className="field">
-              <label className="field-label" htmlFor="s-q">سؤالك</label>
-              <input
-                id="s-q"
-                className="input"
-                style={{ height: 38 }}
-                value={settings.question}
-                maxLength={120}
-                placeholder="سؤال يفتح الباب"
-                onChange={(e) => setSettings({ ...settings, question: e.target.value })}
-              />
-            </div>
-            <button className="btn btn-ghost btn-sm" type="submit" disabled={savingSettings}>
-              {savingSettings ? 'بيحفظ…' : 'احفظ التعديلات'}
+            <input
+              className="input"
+              style={{ height: 38 }}
+              value={settings.name}
+              maxLength={40}
+              placeholder="الاسم"
+              onChange={(event) => setSettings({ ...settings, name: event.target.value })}
+            />
+            <input
+              className="input"
+              style={{ height: 38 }}
+              value={settings.bio}
+              maxLength={160}
+              placeholder="نبذة"
+              onChange={(event) => setSettings({ ...settings, bio: event.target.value })}
+            />
+            <input
+              className="input"
+              style={{ height: 38 }}
+              value={settings.question}
+              maxLength={120}
+              placeholder="سؤالك"
+              onChange={(event) => setSettings({ ...settings, question: event.target.value })}
+            />
+            <button className="btn btn-ghost btn-sm" type="submit" disabled={saving}>
+              {saving ? '…' : 'احفظ'}
             </button>
           </form>
         </details>
-
-        <p className="form-note" style={{ marginBlockStart: 'auto', fontSize: '0.72rem' }}>
-          مفتاحك هو اللينك اللي فوق. متشاركوش مع حد.
-        </p>
       </aside>
 
       <section className="main">
@@ -388,15 +309,13 @@ export default function ManageConsole({ handle }) {
                 </button>
               ))}
             </div>
-            <span className="mono">{visible.length} همسة</span>
+            <span className="mono">{visible.length}</span>
           </div>
 
           <div className="rows">
             {visible.length === 0 ? (
               <div className="pane-empty">
-                {messages.length === 0
-                  ? 'لسه مفيش همسات. انسخ لينك صفحتك وابعته لأصحابك.'
-                  : 'مفيش رسايل في التصنيف ده.'}
+                {messages.length === 0 ? 'لسه مفيش همسات. ابعت لينك صفحتك لأصحابك.' : 'مفيش رسايل هنا.'}
               </div>
             ) : (
               visible.map((message) => (
@@ -426,7 +345,7 @@ export default function ManageConsole({ handle }) {
                     {current.status === 'new'
                       ? 'جديد'
                       : current.status === 'published'
-                      ? 'منشور علنًا'
+                      ? 'منشور'
                       : current.status === 'archived'
                       ? 'مؤرشف'
                       : 'مقروء'}
@@ -435,7 +354,7 @@ export default function ManageConsole({ handle }) {
                 </div>
                 <div className="pane-actions">
                   <button className="btn btn-ghost btn-sm" type="button" onClick={archive} disabled={busy}>
-                    {current.status === 'archived' ? 'رجّع للوارد' : 'أرشف'}
+                    {current.status === 'archived' ? 'رجّع' : 'أرشف'}
                   </button>
                   <button className="btn btn-danger btn-sm" type="button" onClick={remove} disabled={busy}>
                     احذف
@@ -448,7 +367,7 @@ export default function ManageConsole({ handle }) {
                 <div className="letter-foot">
                   <span className="seal">
                     <span className="seal-dot" aria-hidden="true" />
-                    همسة مجهولة
+                    مجهولة
                   </span>
                   <span className="mono">{formatStamp(current.createdAt)}</span>
                 </div>
@@ -463,7 +382,7 @@ export default function ManageConsole({ handle }) {
 
               <div className="reply-box">
                 <label className="field-label" htmlFor="reply">
-                  {current.status === 'published' ? 'تعديل الرد' : 'اكتب رد علني'}
+                  {current.status === 'published' ? 'تعديل الرد' : 'رد علني'}
                   <span className="field-hint" dir="ltr">{reply.length} / 400</span>
                 </label>
                 <textarea
@@ -471,31 +390,34 @@ export default function ManageConsole({ handle }) {
                   ref={replyRef}
                   value={reply}
                   maxLength={400}
-                  onChange={(e) => setReply(e.target.value)}
-                  placeholder="الرد بيظهر على صفحتك العامة مع الهمسة، من غير أي بيانات عن المرسل."
+                  onChange={(event) => setReply(event.target.value)}
+                  placeholder="الرد بيظهر على صفحتك"
                 />
                 <div className="pane-actions">
-                  <button className="btn btn-primary btn-sm" type="button" onClick={publish} disabled={busy || reply.trim().length < 2}>
-                    {current.status === 'published' ? 'حدّث الرد' : 'انشر الرد'}
+                  <button
+                    className="btn btn-primary btn-sm"
+                    type="button"
+                    onClick={publish}
+                    disabled={busy || reply.trim().length < 2}
+                  >
+                    {current.status === 'published' ? 'حدّث' : 'انشر'}
                   </button>
                   {current.status === 'published' ? (
                     <button className="btn btn-ghost btn-sm" type="button" onClick={unpublish} disabled={busy}>
-                      شيله من العلني
+                      شيله
                     </button>
                   ) : null}
                 </div>
               </div>
 
               <div className="hints">
-                <span><kbd>j</kbd> / <kbd>k</kbd> تنقّل</span>
+                <span><kbd>j</kbd>/<kbd>k</kbd> تنقّل</span>
                 <span><kbd>p</kbd> رد</span>
                 <span><kbd>x</kbd> أرشف</span>
               </div>
             </>
           ) : (
-            <div className="pane-empty">
-              اختار همسة من القايمة عشان تقراها وتقرر ترد عليها ولا لأ.
-            </div>
+            <div className="pane-empty">اختار همسة من القايمة.</div>
           )}
         </div>
       </section>

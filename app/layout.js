@@ -1,18 +1,18 @@
 import './globals.css';
+import AuthProvider from '@/components/AuthProvider';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 
 export const metadata = {
   metadataBase: new URL('https://hamseh.vercel.app'),
   title: {
-    default: 'همسة — رسائل مجهولة بهدوء',
+    default: 'همسة — رسائل مجهولة',
     template: '%s · همسة',
   },
-  description:
-    'همسة صفحة شخصية بلينك واحد: أي حد يفتحها يكتب لك اللي في نفسه من غير ما تعرف مين، وانت تختار اللي ترد عليه علنًا.',
+  description: 'صفحة بلينك واحد. أي حد يكتب لك همسة مجهولة، وانت ترد علنًا.',
   openGraph: {
-    title: 'همسة — رسائل مجهولة بهدوء',
-    description: 'اعمل صفحتك في دقيقة، شارك اللينك، واستقبل اللي الناس مش بتقدر تقوله في وشك.',
+    title: 'همسة — رسائل مجهولة',
+    description: 'صفحة بلينك واحد. أي حد يكتب لك همسة مجهولة، وانت ترد علنًا.',
     type: 'website',
     locale: 'ar_EG',
   },
@@ -21,9 +21,11 @@ export const metadata = {
   },
 };
 
+const themeScript = `try{var t=localStorage.getItem('hamseh:theme');if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t}catch(e){}`;
+
 export default function RootLayout({ children }) {
   return (
-    <html lang="ar" dir="rtl">
+    <html lang="ar" dir="rtl" data-theme="light">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -32,11 +34,14 @@ export default function RootLayout({ children }) {
           rel="stylesheet"
         />
         <meta name="theme-color" content="#f5f0e5" />
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>
-        <SiteHeader />
-        <main>{children}</main>
-        <SiteFooter />
+        <AuthProvider>
+          <SiteHeader />
+          <main>{children}</main>
+          <SiteFooter />
+        </AuthProvider>
       </body>
     </html>
   );
