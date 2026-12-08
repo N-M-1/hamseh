@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 const DARK = '#0d0b08';
 const LIGHT = '#f5f0e5';
@@ -8,9 +9,11 @@ const LIGHT = '#f5f0e5';
 export default function ThemeToggle() {
   const [theme, setTheme] = useState('light');
   const [wipe, setWipe] = useState(null);
+  const [mounted, setMounted] = useState(false);
   const busy = useRef(false);
 
   useEffect(() => {
+    setMounted(true);
     const current = document.documentElement.getAttribute('data-theme') || 'light';
     setTheme(current);
   }, []);
@@ -65,17 +68,20 @@ export default function ThemeToggle() {
         )}
       </button>
 
-      {wipe ? (
-        <div
-          className={`wipe${wipe.on ? ' on' : ''}`}
-          style={{
-            background: wipe.next === 'dark' ? DARK : LIGHT,
-            '--ox': wipe.next === 'dark' ? '100%' : '0%',
-            '--oy': wipe.next === 'dark' ? '0%' : '100%',
-          }}
-          aria-hidden="true"
-        />
-      ) : null}
+      {wipe && mounted
+        ? createPortal(
+            <div
+              className={`wipe${wipe.on ? ' on' : ''}`}
+              style={{
+                background: wipe.next === 'dark' ? DARK : LIGHT,
+                '--ox': wipe.next === 'dark' ? '100%' : '0%',
+                '--oy': wipe.next === 'dark' ? '0%' : '100%',
+              }}
+              aria-hidden="true"
+            />,
+            document.body
+          )
+        : null}
     </>
   );
 }
