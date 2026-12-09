@@ -64,6 +64,7 @@ export default function Composer({ handle, name, question, paused, viewerName = 
   const [media, setMedia] = useState([]);
   const [state, setState] = useState('idle');
   const [followToken, setFollowToken] = useState('');
+  const [gender, setGender] = useState('m');
   const [error, setError] = useState('');
   const [busyMedia, setBusyMedia] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -206,6 +207,7 @@ export default function Composer({ handle, name, question, paused, viewerName = 
         body: JSON.stringify({
           text,
           signed,
+          aliasGender: gender,
           media: media.map((item) => ({
             url: item.url,
             kind: item.kind,
@@ -309,6 +311,29 @@ export default function Composer({ handle, name, question, paused, viewerName = 
                 aria-label="إظهار اسمي"
                 onClick={() => setSigned((value) => !value)}
               />
+            </div>
+          ) : null}
+
+          {!signed ? (
+            <div className="alias-pick">
+              <button
+                type="button"
+                className="pill"
+                data-on={gender === 'm'}
+                aria-pressed={gender === 'm'}
+                onClick={() => setGender('m')}
+              >
+                مجهول
+              </button>
+              <button
+                type="button"
+                className="pill"
+                data-on={gender === 'f'}
+                aria-pressed={gender === 'f'}
+                onClick={() => setGender('f')}
+              >
+                مجهولة
+              </button>
             </div>
           ) : null}
 

@@ -103,6 +103,7 @@ export async function POST(req, { params }) {
     }
   }
 
+  const gender = body.aliasGender === 'f' ? 'f' : 'm';
   const messageId = newId();
   const message = {
     id: messageId,
@@ -118,7 +119,8 @@ export async function POST(req, { params }) {
     authorName,
     authorHandle,
     authorUid,
-    authorAlias: authorName ? '' : aliasFromId(messageId),
+    authorGender: authorName ? '' : gender,
+    authorAlias: authorName ? '' : aliasFromId(messageId, gender === 'f'),
   };
   await saveMessage(handle, message);
 
