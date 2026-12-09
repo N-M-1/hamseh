@@ -1,14 +1,15 @@
 import { NextResponse } from 'next/server';
-import { handleUpload } from '@vercel/blob/client';
-import { getProfile, ipHash, hitLimit } from '@/lib/store';
+import { getProfile, ipHash, hitLimit, stamp, rand, uploadURL } from '@/lib/store';
 import { HANDLE_RE } from '@/lib/safety';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const MAX_VIDEO = 25 * 1024 * 1024;
-const TYPES = ['video/mp4', 'video/webm', 'video/quicktime'];
+const TYPES = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' };
 
+// The browser uploads a video straight to storage with a signed URL, so a big
+// file never has to pass through a serverless function body limit.
 export async function POST(req, { params }) {
   const { handle } = await params;
   if (!HANDLE_RE.test(handle)) {
@@ -33,24 +34,19 @@ export async function POST(req, { params }) {
     return NextResponse.json({ error: 'طلب غير صالح' }, { status: 400 });
   }
 
+  const type = String(body.type || '');
+  const size = Number(body.size) || 0;
+  const ext = TYPES[type];
+  if (!ext) return NextResponse.json({ error: 'نوع الفيديو مش مدعوم' }, { status: 400 });
+  if (size > MAX_VIDEO) {
+    return NextResponse.json({ error: 'الفيديو كبير، خليه أقل من ٢٥ ميجا.' }, { status: 413 });
+  }
+
+  const pathname = `u/${handle}/media/${stamp()}-${rand()}.${ext}`;
   try {
-    const json = await handleUpload({
-      body,
-      request: req,
-      onBeforeGenerateToken: async (pathname) => {
-        if (!pathname.startsWith(`u/${handle}/media/`)) {
-          throw new Error('مسار غلط');
-        }
-        return {
-          allowedContentTypes: TYPES,
-          maximumSizeInBytes: MAX_VIDEO,
-          addRandomSuffix: false,
-        };
-      },
-      onUploadCompleted: async () => {},
-    });
-    return NextResponse.json(json);
-  } catch (err) {
+    const uploadUrl = await uploadURL(pathname);
+    return NextResponse.json({ ok: true, path: pathname, uploadUrl });
+  } catch {
     return NextResponse.json({ error: 'مش عارف أرفع الفيديو.' }, { status: 400 });
   }
 }

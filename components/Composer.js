@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import CopyButton from '@/components/CopyButton';
-import { upload as uploadToBlob } from '@vercel/blob/client';
 
 const MAX = 400;
 const MAX_MEDIA = 4;
@@ -102,6 +101,24 @@ export default function Composer({ handle, name, question, paused, viewerName = 
     return data.media;
   }
 
+  // Videos go straight from the browser to storage with a signed upload URL.
+  async function uploadVideo(file) {
+    const res = await fetch(`/api/h/${handle}/video-token`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ type: file.type, size: file.size }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.uploadUrl) throw new Error(data.error || 'مش عارف أرفع الفيديو.');
+    const put = await fetch(data.uploadUrl, {
+      method: 'PUT',
+      headers: { 'content-type': file.type },
+      body: file,
+    });
+    if (!put.ok) throw new Error('مش عارف أرفع الفيديو ده، جرّب فيديو أصغر.');
+    return { url: data.path, kind: 'video', mime: file.type, bytes: file.size };
+  }
+
   async function addImages(files) {
     const list = Array.from(files || []).filter((file) => /^image\//.test(file.type));
     if (!list.length) return;
@@ -161,16 +178,9 @@ export default function Composer({ handle, name, question, paused, viewerName = 
     setError('');
     setBusyMedia(true);
     try {
-      const ext = (file.type.split('/')[1] || 'mp4').replace('quicktime', 'mov');
-      const pathname = `u/${handle}/media/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
       let stored = null;
       try {
-        const blob = await uploadToBlob(pathname, file, {
-          access: 'private',
-          contentType: file.type,
-          handleUploadUrl: `/api/h/${handle}/video-token`,
-        });
-        stored = { url: blob.url, kind: 'video', mime: file.type, bytes: file.size };
+        stored = await uploadVideo(file);
       } catch {
         if (file.size > 3 * 1024 * 1024) {
           throw new Error('مش عارف أرفع الفيديو ده، جرّب فيديو أصغر.');

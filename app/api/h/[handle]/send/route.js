@@ -29,8 +29,8 @@ function cleanMedia(raw, handle) {
     const kind =
       item.kind === 'audio' ? 'audio' : item.kind === 'image' ? 'image' : item.kind === 'video' ? 'video' : '';
     if (!kind) continue;
-    if (!/^https:\/\/[a-z0-9.-]+\.blob\.vercel-storage\.com\//i.test(url)) continue;
-    if (!url.includes(`/u/${handle}/media/`)) continue;
+    if (!/^u\/[A-Za-z0-9_-]+\/media\/[A-Za-z0-9._-]+$/.test(url)) continue;
+    if (!url.startsWith(`u/${handle}/media/`)) continue;
     if (kind === 'image' && !/^image\//.test(mime)) continue;
     if (kind === 'audio' && !/^audio\//.test(mime)) continue;
     if (kind === 'video' && !/^video\//.test(mime)) continue;
