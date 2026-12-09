@@ -374,7 +374,18 @@ export default function InboxConsole() {
                 <div className="letter-body">{current.text}</div>
                 <div className="letter-foot">
                   <span className="seal">
-                    <span className="seal-dot" aria-hidden="true" />
+                    {current.authorHandle ? (
+                      <img
+                        className="avatar avatar-xs"
+                        src={`/api/avatar/${current.authorHandle}`}
+                        alt=""
+                        onError={(event) => {
+                          event.currentTarget.style.display = 'none';
+                        }}
+                      />
+                    ) : (
+                      <span className="seal-dot" aria-hidden="true" />
+                    )}
                     {current.authorName || 'مجهولة'}
                   </span>
                   <span className="mono">{formatStamp(current.createdAt)}</span>

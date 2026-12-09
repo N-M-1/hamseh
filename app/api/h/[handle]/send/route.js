@@ -48,10 +48,12 @@ export async function POST(req, { params }) {
   }
 
   let authorName = '';
+  let authorHandle = '';
   if (body.signed === true) {
     const uid = await currentUserId();
     const user = uid ? await getUserById(uid) : null;
     authorName = (user && user.name ? String(user.name) : '').slice(0, 40);
+    authorHandle = (user && user.handle ? String(user.handle) : '').slice(0, 20);
   }
 
   const message = {
@@ -63,6 +65,7 @@ export async function POST(req, { params }) {
     repliedAt: null,
     ipHash: ip,
     authorName,
+    authorHandle,
   };
   await saveMessage(handle, message);
   return NextResponse.json({ ok: true });

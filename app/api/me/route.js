@@ -44,6 +44,7 @@ export async function GET() {
       reply: m.reply || '',
       repliedAt: m.repliedAt || null,
       authorName: m.authorName || '',
+      authorHandle: m.authorHandle || '',
     })),
     counts: {
       total: messages.length,

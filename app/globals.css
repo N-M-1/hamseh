@@ -791,6 +791,23 @@ html[data-wipe]::view-transition-new(root) {
 }
 
 
+/* avatars */
+.avatar {
+  display: inline-block;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--paper-3);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avatar-lg { width: 76px; height: 76px; margin-block: 12px 2px; }
+.avatar-xs { width: 20px; height: 20px; flex: none; }
+.avatar-row { display: flex; align-items: center; gap: 14px; margin-block-start: 12px; flex-wrap: wrap; }
+.crop { display: grid; gap: 10px; margin-block-start: 12px; justify-items: start; }
+.crop-canvas { width: 160px; height: 160px; border-radius: 12px; border: 1px solid var(--line-2); }
+.crop-zoom { width: 160px; accent-color: var(--accent); }
+
 /* owner controls on a profile */
 .profile-edit { margin-block-start: 22px; }
 .profile-edit > summary { list-style: none; width: fit-content; cursor: pointer; }

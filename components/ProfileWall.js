@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 function ConfirmDelete({ onConfirm, className = '' }) {
   const [armed, setArmed] = useState(false);
@@ -29,7 +29,7 @@ function ConfirmDelete({ onConfirm, className = '' }) {
   );
 }
 
-export default function ProfileWall({ owner, name, bio, question, messages }) {
+export default function ProfileWall({ handle, owner, name, bio, question, avatarV, messages }) {
   const [prompt, setPrompt] = useState(question || '');
   const [items, setItems] = useState(messages || []);
   const [form, setForm] = useState({ name: name || '', bio: bio || '', question: question || '' });
@@ -38,10 +38,89 @@ export default function ProfileWall({ owner, name, bio, question, messages }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
+  const [picV, setPicV] = useState(avatarV || 0);
+  const [crop, setCrop] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const [picBusy, setPicBusy] = useState(false);
+  const fileRef = useRef(null);
+  const imgRef = useRef(null);
+  const canvasRef = useRef(null);
+
   useEffect(() => {
     const el = document.getElementById('wall-count');
     if (el) el.textContent = `${items.length} رد علني`;
   }, [items.length]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const img = imgRef.current;
+    if (!canvas || !img || !crop) return;
+    const ctx = canvas.getContext('2d');
+    const size = canvas.width;
+    const side = Math.min(img.width, img.height) / zoom;
+    const sx = (img.width - side) / 2;
+    const sy = (img.height - side) / 2;
+    ctx.clearRect(0, 0, size, size);
+    ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+  }, [zoom, crop]);
+
+  function pickFile(event) {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    setError('');
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        imgRef.current = img;
+        setZoom(1);
+        setCrop(true);
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function savePic() {
+    const canvas = canvasRef.current;
+    if (!canvas || picBusy) return;
+    setPicBusy(true);
+    setError('');
+    try {
+      const dataUrl = canvas.toDataURL('image/webp', 0.86);
+      const res = await fetch('/api/me/avatar', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ dataUrl }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || 'مش عارف أحفظ الصورة');
+        setPicBusy(false);
+        return;
+      }
+      setPicV(data.v || Date.now());
+      setCrop(false);
+      imgRef.current = null;
+    } catch {
+      setError('مش عارف أحفظ الصورة');
+    }
+    setPicBusy(false);
+  }
+
+  async function dropPic() {
+    setPicBusy(true);
+    setError('');
+    try {
+      const res = await fetch('/api/me/avatar', { method: 'DELETE' });
+      if (!res.ok) throw new Error('fail');
+      setPicV(0);
+    } catch {
+      setError('مش عارف أحذف الصورة');
+    }
+    setPicBusy(false);
+  }
 
   async function saveProfile(event) {
     event.preventDefault();
@@ -127,6 +206,61 @@ export default function ProfileWall({ owner, name, bio, question, messages }) {
       {owner ? (
         <details className="profile-edit">
           <summary className="btn btn-sm btn-ghost">تعديل البروفايل</summary>
+
+          <div className="avatar-row">
+            <span className="avatar avatar-lg">
+              {picV ? <img src={`/api/avatar/${handle}?v=${picV}`} alt="" /> : null}
+            </span>
+            <div className="cta-row" style={{ marginBlockStart: 0 }}>
+              <button
+                type="button"
+                className="btn btn-sm btn-ghost"
+                onClick={() => fileRef.current && fileRef.current.click()}
+                disabled={picBusy}
+              >
+                {picV ? 'غيّر الصورة' : 'صورة'}
+              </button>
+              {picV ? (
+                <button type="button" className="btn btn-sm btn-quiet" onClick={dropPic} disabled={picBusy}>
+                  احذف الصورة
+                </button>
+              ) : null}
+            </div>
+            <input ref={fileRef} type="file" accept="image/*" hidden onChange={pickFile} />
+          </div>
+
+          {crop ? (
+            <div className="crop">
+              <canvas ref={canvasRef} width={320} height={320} className="crop-canvas" />
+              <input
+                className="crop-zoom"
+                type="range"
+                min="1"
+                max="3"
+                step="0.05"
+                value={zoom}
+                onChange={(event) => setZoom(Number(event.target.value))}
+                aria-label="تكبير"
+              />
+              <div className="cta-row" style={{ marginBlockStart: 0 }}>
+                <button type="button" className="btn btn-sm btn-primary" onClick={savePic} disabled={picBusy}>
+                  {picBusy ? 'بيحفظ…' : 'حفظ الصورة'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-ghost"
+                  onClick={() => {
+                    setCrop(false);
+                    imgRef.current = null;
+                  }}
+                  disabled={picBusy}
+                >
+                  إلغاء
+                </button>
+              </div>
+            </div>
+          ) : null}
+
           <form className="stack-sm" style={{ marginBlockStart: 14 }} onSubmit={saveProfile}>
             <div className="field">
               <span className="field-label">الاسم</span>
@@ -199,27 +333,42 @@ export default function ProfileWall({ owner, name, bio, question, messages }) {
         {items.length === 0 ? (
           <div className="empty">لسه مفيش ردود علنية. أول همسة ممكن تكون منك.</div>
         ) : (
-          items.map((message) => (
-            <article className="exchange rise" key={message.id}>
-              <div className="letter">
-                <div className="letter-body">{message.text}</div>
-                <div className="letter-foot">
-                  <span className="seal">
-                    <span className="seal-dot" aria-hidden="true" />
-                    {message.authorName || (message.by === 'owner' ? 'منك' : 'مجهولة')}
-                  </span>
-                  <span className="mono">ردّ علني</span>
-                  {owner ? <ConfirmDelete onConfirm={() => dropMessage(message.id)} /> : null}
+          items.map((message) => {
+            const signed = Boolean(message.authorName);
+            const pic = message.authorHandle || (message.by === 'owner' ? handle : '');
+            return (
+              <article className="exchange rise" key={message.id}>
+                <div className="letter">
+                  <div className="letter-body">{message.text}</div>
+                  <div className="letter-foot">
+                    <span className="seal">
+                      {pic ? (
+                        <img
+                          className="avatar avatar-xs"
+                          src={`/api/avatar/${pic}`}
+                          alt=""
+                          onError={(event) => {
+                            event.currentTarget.style.display = 'none';
+                          }}
+                        />
+                      ) : (
+                        <span className="seal-dot" aria-hidden="true" />
+                      )}
+                      {signed ? message.authorName : message.by === 'owner' ? 'منك' : 'مجهولة'}
+                    </span>
+                    <span className="mono">ردّ علني</span>
+                    {owner ? <ConfirmDelete onConfirm={() => dropMessage(message.id)} /> : null}
+                  </div>
                 </div>
-              </div>
-              {message.reply ? (
-                <div className="reply">
-                  <div className="reply-label">ردّ {name}</div>
-                  <div className="reply-body">{message.reply}</div>
-                </div>
-              ) : null}
-            </article>
-          ))
+                {message.reply ? (
+                  <div className="reply">
+                    <div className="reply-label">ردّ {name}</div>
+                    <div className="reply-body">{message.reply}</div>
+                  </div>
+                ) : null}
+              </article>
+            );
+          })
         )}
       </section>
     </>
