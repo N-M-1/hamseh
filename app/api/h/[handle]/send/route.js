@@ -18,7 +18,7 @@ function cleanMedia(raw, handle) {
     const mime = String(item.mime || '').slice(0, 60);
     const kind = item.kind === 'audio' ? 'audio' : item.kind === 'image' ? 'image' : '';
     if (!kind) continue;
-    if (!/^https:\/\/[a-z0-9-]+\.blob\.vercel-storage\.com\//i.test(url)) continue;
+    if (!/^https:\/\/[a-z0-9.-]+\.blob\.vercel-storage\.com\//i.test(url)) continue;
     if (!url.includes(`/u/${handle}/media/`)) continue;
     if (kind === 'image' && !/^image\//.test(mime)) continue;
     if (kind === 'audio' && !/^audio\//.test(mime)) continue;
