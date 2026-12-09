@@ -1005,3 +1005,37 @@ html[data-theme="dark"] .switch { background: rgba(244, 239, 227, 0.1); }
 }
 .alias-name::placeholder { color: var(--ink-3); }
 .alias-name:focus { outline: none; border-color: var(--line-2); }
+
+/* video inside a whisper */
+.media-video-box {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #000;
+}
+.media-video {
+  display: block;
+  width: 100%;
+  max-height: 70vh;
+  background: #000;
+}
+.media-expand {
+  position: absolute;
+  top: 8px;
+  inset-inline-start: 8px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font-size: 0.9rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.lightbox-video {
+  max-width: 92vw;
+  max-height: 86vh;
+  border-radius: 12px;
+  background: #000;
+}

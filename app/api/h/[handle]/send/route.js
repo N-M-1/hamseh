@@ -26,12 +26,14 @@ function cleanMedia(raw, handle) {
     if (!item) continue;
     const url = String(item.url || '');
     const mime = String(item.mime || '').slice(0, 60);
-    const kind = item.kind === 'audio' ? 'audio' : item.kind === 'image' ? 'image' : '';
+    const kind =
+      item.kind === 'audio' ? 'audio' : item.kind === 'image' ? 'image' : item.kind === 'video' ? 'video' : '';
     if (!kind) continue;
     if (!/^https:\/\/[a-z0-9.-]+\.blob\.vercel-storage\.com\//i.test(url)) continue;
     if (!url.includes(`/u/${handle}/media/`)) continue;
     if (kind === 'image' && !/^image\//.test(mime)) continue;
     if (kind === 'audio' && !/^audio\//.test(mime)) continue;
+    if (kind === 'video' && !/^video\//.test(mime)) continue;
     out.push({ url, kind, mime, bytes: Number(item.bytes) || 0 });
   }
   return out;

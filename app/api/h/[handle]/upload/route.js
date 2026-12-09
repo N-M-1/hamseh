@@ -16,8 +16,11 @@ const AUDIO_EXT = {
   'audio/x-wav': 'wav',
 };
 
+const VIDEO_EXT = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' };
+
 const MAX_IMAGE = 900 * 1024;
 const MAX_AUDIO = 4 * 1024 * 1024;
+const MAX_VIDEO = 3 * 1024 * 1024;
 
 export async function POST(req, { params }) {
   const { handle } = await params;
@@ -42,7 +45,7 @@ export async function POST(req, { params }) {
 
   const dataUrl = String(body.dataUrl || '');
   const match = dataUrl.match(
-    /^data:(image\/(?:webp|png|jpeg)|audio\/[a-z0-9.+-]+(?:;codecs=[a-z0-9.+-]+)?);base64,([A-Za-z0-9+/=]+)$/
+    /^data:(image\/(?:webp|png|jpeg)|audio\/[a-z0-9.+-]+(?:;codecs=[a-z0-9.+-]+)?|video\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=]+)$/
   );
   if (!match) {
     return NextResponse.json({ error: 'الملف مش مقروء' }, { status: 400 });
@@ -52,7 +55,8 @@ export async function POST(req, { params }) {
   const baseMime = mime.split(';')[0];
   const imageExt = IMAGE_EXT[baseMime];
   const audioExt = AUDIO_EXT[baseMime];
-  if (!imageExt && !audioExt) {
+  const videoExt = VIDEO_EXT[baseMime];
+  if (!imageExt && !audioExt && !videoExt) {
     return NextResponse.json({ error: 'نوع الملف مش مدعوم' }, { status: 400 });
   }
 
@@ -62,12 +66,15 @@ export async function POST(req, { params }) {
   }
 
   const isImage = Boolean(imageExt);
-  const cap = isImage ? MAX_IMAGE : MAX_AUDIO;
+  const isVideo = Boolean(videoExt);
+  const cap = isImage ? MAX_IMAGE : isVideo ? MAX_VIDEO : MAX_AUDIO;
   if (bytes.length > cap) {
-    return NextResponse.json(
-      { error: isImage ? 'الصورة كبيرة، جرّب صورة أصغر.' : 'الملف الصوتي كبير، خليه أقل من ٤ ميجا.' },
-      { status: 413 }
-    );
+    const message = isImage
+      ? 'الصورة كبيرة، جرّب صورة أصغر.'
+      : isVideo
+        ? 'الفيديو كبير، جرّب فيديو أصغر.'
+        : 'الملف الصوتي كبير، خليه أقل من ٤ ميجا.';
+    return NextResponse.json({ error: message }, { status: 413 });
   }
 
   const allowed = await hitLimit(handle, `up-${ipHash(req)}`, 24, 60);
@@ -75,7 +82,7 @@ export async function POST(req, { params }) {
     return NextResponse.json({ error: 'كترت الملفات، جرّب بعد شوية.' }, { status: 429 });
   }
 
-  const ext = isImage ? imageExt : audioExt;
+  const ext = isImage ? imageExt : isVideo ? videoExt : audioExt;
   const pathname = `u/${handle}/media/${stamp()}-${rand()}.${ext}`;
   const blob = await writeBlob(pathname, bytes, baseMime);
 
@@ -83,7 +90,7 @@ export async function POST(req, { params }) {
     ok: true,
     media: {
       url: blob.url,
-      kind: isImage ? 'image' : 'audio',
+      kind: isImage ? 'image' : isVideo ? 'video' : 'audio',
       mime: baseMime,
       bytes: bytes.length,
     },

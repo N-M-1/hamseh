@@ -11,6 +11,10 @@ function rowLabel(message) {
   const media = Array.isArray(message.media) ? message.media : [];
   const hasImage = media.some((item) => item.kind === 'image');
   const hasAudio = media.some((item) => item.kind === 'audio');
+  const hasVideo = media.some((item) => item.kind === 'video');
+  if (hasVideo && hasAudio) return 'فيديو وڤويس';
+  if (hasVideo && hasImage) return 'صورة وفيديو';
+  if (hasVideo) return 'فيديو';
   if (hasImage && hasAudio) return 'صورة وڤويس';
   if (hasImage) return 'صورة';
   if (hasAudio) return 'ڤويس';

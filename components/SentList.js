@@ -12,6 +12,10 @@ function label(item) {
   const media = Array.isArray(item.media) ? item.media : [];
   const hasImage = media.some((m) => m.kind === 'image');
   const hasAudio = media.some((m) => m.kind === 'audio');
+  const hasVideo = media.some((m) => m.kind === 'video');
+  if (hasVideo && hasAudio) return 'فيديو وڤويس';
+  if (hasVideo && hasImage) return 'صورة وفيديو';
+  if (hasVideo) return 'فيديو';
   if (hasImage && hasAudio) return 'صورة وڤويس';
   if (hasImage) return 'صورة';
   if (hasAudio) return 'ڤويس';

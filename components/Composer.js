@@ -3,9 +3,11 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import CopyButton from '@/components/CopyButton';
+import { upload as uploadToBlob } from '@vercel/blob/client';
 
 const MAX = 400;
 const MAX_MEDIA = 4;
+const MAX_VIDEO = 25 * 1024 * 1024;
 const MAX_RECORD_MS = 180000;
 
 function loadImage(file) {
@@ -73,6 +75,7 @@ export default function Composer({ handle, name, question, paused, viewerName = 
 
   const imgInput = useRef(null);
   const audInput = useRef(null);
+  const vidInput = useRef(null);
   const recorder = useRef(null);
   const chunks = useRef([]);
   const startedAt = useRef(0);
@@ -141,6 +144,48 @@ export default function Composer({ handle, name, question, paused, viewerName = 
     if (audInput.current) audInput.current.value = '';
   }
 
+  async function addVideo(file) {
+    if (!file) return;
+    if (media.length >= MAX_MEDIA) {
+      setError(`الحد ${MAX_MEDIA} ملفات في الهمسة.`);
+      return;
+    }
+    if (!/^video\//.test(file.type)) {
+      setError('الملف ده مش فيديو.');
+      return;
+    }
+    if (file.size > MAX_VIDEO) {
+      setError('الفيديو كبير، خليه أقل من ٢٥ ميجا.');
+      return;
+    }
+    setError('');
+    setBusyMedia(true);
+    try {
+      const ext = (file.type.split('/')[1] || 'mp4').replace('quicktime', 'mov');
+      const pathname = `u/${handle}/media/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      let stored = null;
+      try {
+        const blob = await uploadToBlob(pathname, file, {
+          access: 'private',
+          contentType: file.type,
+          handleUploadUrl: `/api/h/${handle}/video-token`,
+        });
+        stored = { url: blob.url, kind: 'video', mime: file.type, bytes: file.size };
+      } catch {
+        if (file.size > 3 * 1024 * 1024) {
+          throw new Error('مش عارف أرفع الفيديو ده، جرّب فيديو أصغر.');
+        }
+        const dataUrl = await blobToDataUrl(file);
+        stored = await upload(dataUrl);
+      }
+      setMedia((prev) => [...prev, stored]);
+    } catch (err) {
+      setError(err.message || 'مش عارف أرفع الفيديو.');
+    }
+    setBusyMedia(false);
+    if (vidInput.current) vidInput.current.value = '';
+  }
+
   async function toggleRecord() {
     if (recording) {
       if (recorder.current) recorder.current.stop();
@@ -197,7 +242,7 @@ export default function Composer({ handle, name, question, paused, viewerName = 
     event.preventDefault();
     setError('');
     if (!canSend) {
-      setError('اكتب همستك أو ضيف صورة أو ڤويس.');
+      setError('اكتب همستك أو ضيف صورة أو ڤويس أو فيديو.');
       return;
     }
     setState('busy');
@@ -368,9 +413,11 @@ export default function Composer({ handle, name, question, paused, viewerName = 
                   {item.kind === 'image' ? (
                     <img src={item.preview} alt="" />
                   ) : (
-                    <span className="media-chip-icon" aria-hidden="true">🎤</span>
+                    <span className="media-chip-icon" aria-hidden="true">
+                      {item.kind === 'video' ? '🎬' : '🎤'}
+                    </span>
                   )}
-                  <span>{item.kind === 'image' ? 'صورة' : 'ڤويس'}</span>
+                  <span>{item.kind === 'image' ? 'صورة' : item.kind === 'video' ? 'فيديو' : 'ڤويس'}</span>
                   <button
                     type="button"
                     onClick={() => setMedia((prev) => prev.filter((_, i) => i !== index))}
@@ -408,6 +455,14 @@ export default function Composer({ handle, name, question, paused, viewerName = 
             >
               ملف صوتي
             </button>
+            <button
+              type="button"
+              className="btn btn-quiet btn-sm"
+              onClick={() => vidInput.current && vidInput.current.click()}
+              disabled={busyMedia || media.length >= MAX_MEDIA}
+            >
+              فيديو
+            </button>
             <input
               ref={imgInput}
               type="file"
@@ -415,6 +470,13 @@ export default function Composer({ handle, name, question, paused, viewerName = 
               multiple
               hidden
               onChange={(event) => addImages(event.target.files)}
+            />
+            <input
+              ref={vidInput}
+              type="file"
+              accept="video/*"
+              hidden
+              onChange={(event) => addVideo(event.target.files && event.target.files[0])}
             />
             <input
               ref={audInput}
