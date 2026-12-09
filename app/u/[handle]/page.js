@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getProfile, listMessages } from '@/lib/store';
+import { currentUserId } from '@/lib/auth';
 import CopyButton from '@/components/CopyButton';
+import ProfileWall from '@/components/ProfileWall';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,6 +25,8 @@ export default async function ProfilePage({ params }) {
 
   const messages = await listMessages(handle);
   const published = messages.filter((m) => m.status === 'published');
+  const uid = await currentUserId();
+  const owner = Boolean(uid && profile.ownerId === uid);
 
   return (
     <div className="shell">
@@ -43,13 +47,6 @@ export default async function ProfilePage({ params }) {
           </span>
         </div>
 
-        {profile.question ? (
-          <div className="question-card rise rise-2">
-            <span className="label">بيسألك</span>
-            <span className="text">{profile.question}</span>
-          </div>
-        ) : null}
-
         <div className="cta-row rise rise-3">
           {profile.paused ? (
             <button className="btn btn-primary" type="button" disabled>
@@ -66,32 +63,19 @@ export default async function ProfilePage({ params }) {
 
       <hr className="rule" style={{ marginBlockStart: 30 }} />
 
-      <section className="wall">
-        {published.length === 0 ? (
-          <div className="empty">لسه مفيش ردود علنية. أول همسة ممكن تكون منك.</div>
-        ) : (
-          published.map((message) => (
-            <article className="exchange rise" key={message.id}>
-              <div className="letter">
-                <div className="letter-body">{message.text}</div>
-                <div className="letter-foot">
-                  <span className="seal">
-                    <span className="seal-dot" aria-hidden="true" />
-                    مجهولة
-                  </span>
-                  <span className="mono">ردّ علني</span>
-                </div>
-              </div>
-              {message.reply ? (
-                <div className="reply">
-                  <div className="reply-label">ردّ {profile.name}</div>
-                  <div className="reply-body">{message.reply}</div>
-                </div>
-              ) : null}
-            </article>
-          ))
-        )}
-      </section>
+      <ProfileWall
+        owner={owner}
+        name={profile.name}
+        bio={profile.bio || ''}
+        question={profile.question || ''}
+        messages={published.map((m) => ({
+          id: m.id,
+          text: m.text,
+          reply: m.reply || '',
+          by: m.by || '',
+          authorName: m.authorName || '',
+        }))}
+      />
 
       <div style={{ height: 40 }} />
     </div>

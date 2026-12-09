@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getProfile, saveMessage, newId, ipHash, hitLimit } from '@/lib/store';
+import { currentUserId } from '@/lib/auth';
+import { getUserById } from '@/lib/users';
 import { HANDLE_RE, cleanText, moderate } from '@/lib/safety';
 
 export const runtime = 'nodejs';
@@ -45,6 +47,13 @@ export async function POST(req, { params }) {
     );
   }
 
+  let authorName = '';
+  if (body.signed === true) {
+    const uid = await currentUserId();
+    const user = uid ? await getUserById(uid) : null;
+    authorName = (user && user.name ? String(user.name) : '').slice(0, 40);
+  }
+
   const message = {
     id: newId(),
     text,
@@ -53,6 +62,7 @@ export async function POST(req, { params }) {
     reply: '',
     repliedAt: null,
     ipHash: ip,
+    authorName,
   };
   await saveMessage(handle, message);
   return NextResponse.json({ ok: true });

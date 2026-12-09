@@ -5,8 +5,9 @@ import Link from 'next/link';
 
 const MAX = 400;
 
-export default function Composer({ handle, name, question, paused }) {
+export default function Composer({ handle, name, question, paused, viewerName = '' }) {
   const [text, setText] = useState('');
+  const [signed, setSigned] = useState(false);
   const [state, setState] = useState('idle');
   const [error, setError] = useState('');
   const near = text.length > MAX * 0.85;
@@ -23,7 +24,7 @@ export default function Composer({ handle, name, question, paused }) {
       const res = await fetch(`/api/h/${handle}/send`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ text }),
+        body: JSON.stringify({ text, signed }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -44,7 +45,9 @@ export default function Composer({ handle, name, question, paused }) {
         <span className="sent-seal" aria-hidden="true" />
         <h2>وصلت.</h2>
         <p className="lede" style={{ maxWidth: '38ch' }}>
-          {name} هيلاقيها في صندوقه، ومن غير ما يعرف إنها منك.
+          {signed
+            ? `${name} هيلاقيها في صندوقه، واسمك ظاهر عليها.`
+            : `${name} هيلاقيها في صندوقه، ومن غير ما يعرف إنها منك.`}
         </p>
         <div className="cta-row" style={{ justifyContent: 'center' }}>
           <button
@@ -83,6 +86,19 @@ export default function Composer({ handle, name, question, paused }) {
         </div>
       ) : (
         <>
+          {viewerName ? (
+            <div className="toggle">
+              <span>{signed ? 'باسمي' : 'مجهول'}</span>
+              <button
+                type="button"
+                className="switch"
+                role="switch"
+                aria-checked={signed}
+                aria-label="إظهار اسمي"
+                onClick={() => setSigned((value) => !value)}
+              />
+            </div>
+          ) : null}
           <textarea
             className="letter-input"
             value={text}
@@ -111,7 +127,7 @@ export default function Composer({ handle, name, question, paused }) {
       {error ? <p className="err" role="alert">{error}</p> : null}
 
       <p className="form-note" style={{ marginBlockStart: 18 }}>
-        اسمك مش بيظهر. مفيش لينكات ولا أرقام.
+        {signed ? 'اسمك هيظهر مع الهمسة.' : 'اسمك مش بيظهر.'}
       </p>
     </form>
   );

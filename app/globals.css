@@ -790,6 +790,15 @@ html[data-wipe]::view-transition-new(root) {
   to { clip-path: circle(150% at var(--wipe-x, 100%) var(--wipe-y, 0%)); }
 }
 
+
+/* owner controls on a profile */
+.profile-edit { margin-block-start: 22px; }
+.profile-edit > summary { list-style: none; width: fit-content; cursor: pointer; }
+.profile-edit > summary::-webkit-details-marker { display: none; }
+.profile-edit[open] > summary { color: var(--ink); }
+.question-card .cta-row { margin-block-start: 4px; }
+.letter-foot .btn { flex: none; }
+
 /* dark theme */
 html[data-theme="dark"] {
   --paper: #0d0b08;
