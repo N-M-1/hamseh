@@ -22,6 +22,20 @@ async function load(params) {
   return { handle: profile.handle, message };
 }
 
+function payload(message) {
+  return {
+    id: message.id,
+    text: message.text,
+    media: Array.isArray(message.media) ? message.media : [],
+    createdAt: message.createdAt,
+    status: message.status,
+    reply: message.reply || '',
+    repliedAt: message.repliedAt || null,
+    privateReply: message.privateReply || '',
+    privateReplyAt: message.privateReplyAt || null,
+  };
+}
+
 export async function POST(req, { params }) {
   const loaded = await load(params);
   if (loaded.error) return loaded.error;
@@ -35,6 +49,7 @@ export async function POST(req, { params }) {
 
   const action = String(body.action || '');
   const next = { ...loaded.message };
+  const isPrivate = body.private === true;
 
   if (action === 'read') {
     if (next.status === 'new') next.status = 'read';
@@ -43,14 +58,25 @@ export async function POST(req, { params }) {
     if (reply.length < 2) return NextResponse.json({ error: 'اكتب الرد الأول' }, { status: 400 });
     const verdict = moderate(reply);
     if (!verdict.ok) return NextResponse.json({ error: verdict.reason }, { status: 400 });
-    const isPrivate = body.private === true;
-    next.reply = reply;
-    next.repliedAt = Date.now();
-    next.replyPrivate = isPrivate;
-    next.status = isPrivate ? 'read' : 'published';
+    if (isPrivate) {
+      // Private: only the page owner and the person who wrote the whisper.
+      next.privateReply = reply;
+      next.privateReplyAt = Date.now();
+      if (next.status === 'new') next.status = 'read';
+    } else {
+      next.reply = reply;
+      next.repliedAt = Date.now();
+      next.status = 'published';
+    }
   } else if (action === 'unpublish') {
-    next.status = 'read';
-    next.replyPrivate = false;
+    if (isPrivate) {
+      next.privateReply = '';
+      next.privateReplyAt = null;
+    } else {
+      next.reply = '';
+      next.repliedAt = null;
+      if (next.status === 'published') next.status = 'read';
+    }
   } else if (action === 'archive') {
     next.status = 'archived';
   } else if (action === 'restore') {
@@ -60,19 +86,7 @@ export async function POST(req, { params }) {
   }
 
   await saveMessage(loaded.handle, next);
-  return NextResponse.json({
-    ok: true,
-    message: {
-      id: next.id,
-      text: next.text,
-      media: Array.isArray(next.media) ? next.media : [],
-      createdAt: next.createdAt,
-      status: next.status,
-      reply: next.reply || '',
-      replyPrivate: !!next.replyPrivate,
-      repliedAt: next.repliedAt || null,
-    },
-  });
+  return NextResponse.json({ ok: true, message: payload(next) });
 }
 
 export async function DELETE(req, { params }) {

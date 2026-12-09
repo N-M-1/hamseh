@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getProfile, saveMessage, newId, ipHash, hitLimit } from '@/lib/store';
+import { getProfile, saveMessage, newId, newToken, saveTokenIndex, saveSentIndex, ipHash, hitLimit } from '@/lib/store';
 import { currentUserId } from '@/lib/auth';
 import { getUserById } from '@/lib/users';
 import { HANDLE_RE, cleanText, moderate } from '@/lib/safety';
@@ -75,9 +75,11 @@ export async function POST(req, { params }) {
 
   let authorName = '';
   let authorHandle = '';
+  let authorUid = '';
   if (body.signed === true) {
     const uid = await currentUserId();
     const user = uid ? await getUserById(uid) : null;
+    if (user) authorUid = user.uid;
     if (user && user.handle) {
       const senderProfile = await getProfile(String(user.handle));
       const shownName =
@@ -98,11 +100,21 @@ export async function POST(req, { params }) {
     status: 'new',
     reply: '',
     repliedAt: null,
+    privateReply: '',
+    privateReplyAt: null,
     ipHash: ip,
     media,
     authorName,
     authorHandle,
+    authorUid,
   };
   await saveMessage(handle, message);
-  return NextResponse.json({ ok: true });
+
+  // A private follow-up link so the sender can come back and read a reply
+  // without the site ever storing who they are.
+  const token = newToken();
+  await saveTokenIndex(token, handle, message.id);
+  if (authorUid) await saveSentIndex(authorUid, handle, message.id);
+
+  return NextResponse.json({ ok: true, token });
 }

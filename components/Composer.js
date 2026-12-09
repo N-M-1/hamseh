@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import CopyButton from '@/components/CopyButton';
 
 const MAX = 400;
 const MAX_MEDIA = 4;
@@ -62,6 +63,7 @@ export default function Composer({ handle, name, question, paused, viewerName = 
   const [signed, setSigned] = useState(false);
   const [media, setMedia] = useState([]);
   const [state, setState] = useState('idle');
+  const [followToken, setFollowToken] = useState('');
   const [error, setError] = useState('');
   const [busyMedia, setBusyMedia] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -218,6 +220,17 @@ export default function Composer({ handle, name, question, paused, viewerName = 
         setState('idle');
         return;
       }
+      setFollowToken(data.token || '');
+      if (data.token) {
+        try {
+          const key = 'hamseh:sent';
+          const list = JSON.parse(window.localStorage.getItem(key) || '[]');
+          list.unshift({ token: data.token, handle, at: Date.now() });
+          window.localStorage.setItem(key, JSON.stringify(list.slice(0, 40)));
+        } catch {
+          /* private mode */
+        }
+      }
       setState('sent');
     } catch {
       setError('مش قادر أوصل للسيرفر، جرّب تاني.');
@@ -235,6 +248,19 @@ export default function Composer({ handle, name, question, paused, viewerName = 
             ? `${name} هيلاقيها في صندوقه، واسمك ظاهر عليها.`
             : `${name} هيلاقيها في صندوقه، ومن غير ما يعرف إنها منك.`}
         </p>
+        {followToken ? (
+          <div className="follow-card">
+            <p className="lede" style={{ maxWidth: '40ch' }}>
+              احفظ اللينك ده. رد {name} عليك هيظهر عليه، ومحدش غيرك هيشوفه.
+            </p>
+            <div className="cta-row" style={{ justifyContent: 'center' }}>
+              <CopyButton text={`/t/${followToken}`} label="انسخ لينك الرد" className="btn btn-primary" />
+              <Link className="btn btn-ghost" href={`/t/${followToken}`}>
+                افتحه
+              </Link>
+            </div>
+          </div>
+        ) : null}
         <div className="cta-row" style={{ justifyContent: 'center' }}>
           <button
             type="button"
@@ -242,6 +268,7 @@ export default function Composer({ handle, name, question, paused, viewerName = 
             onClick={() => {
               setText('');
               setMedia([]);
+              setFollowToken('');
               setState('idle');
             }}
           >
