@@ -36,7 +36,7 @@ export default async function ProfilePage({ params }) {
             <span className="handle" dir="ltr">/u/{handle}</span>
             <h1 className="profile-name">{profile.name}</h1>
             {profile.bio ? <p className="profile-bio">{profile.bio}</p> : null}
-            <p className="mono" style={{ marginBlockStart: 8 }}>
+            <p className="mono" id="wall-count" style={{ marginBlockStart: 8 }}>
               {published.length} رد علني
             </p>
           </div>

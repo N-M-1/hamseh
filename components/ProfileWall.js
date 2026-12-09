@@ -38,6 +38,11 @@ export default function ProfileWall({ owner, name, bio, question, messages }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
+  useEffect(() => {
+    const el = document.getElementById('wall-count');
+    if (el) el.textContent = `${items.length} رد علني`;
+  }, [items.length]);
+
   async function saveProfile(event) {
     event.preventDefault();
     if (saving) return;
