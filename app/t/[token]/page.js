@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { getTokenIndex, getMessage, getProfile } from '@/lib/store';
 import { formatStamp } from '@/lib/format';
 import MessageMedia from '@/components/MessageMedia';
+import CopyButton from '@/components/CopyButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -62,9 +63,20 @@ export default async function FollowPage({ params }) {
           <div className="empty">لسه مفيش رد. الرد هيتكتب هنا، وحد غيرك مش هيشوف اللينك ده.</div>
         ) : null}
 
-        <p className="lede" style={{ maxWidth: '40ch' }}>
-          اللينك ده ليك انت بس. متبعتوش لحد.
-        </p>
+        <div className="share-link">
+          <div className="share-link-head">
+            <span className="kicker">لينك الرد</span>
+            <CopyButton
+              text={`/t/${token}`}
+              label="انسخ اللينك"
+              copiedLabel="اتنسخ ✓"
+              className="btn btn-ghost btn-sm"
+            />
+          </div>
+          <p className="lede" style={{ maxWidth: '42ch' }}>
+            اللي كتب الهمسة هو اللي باعت اللينك ده. أي حد يفتحه بيشوف نفس الرد ده.
+          </p>
+        </div>
       </div>
     </div>
   );

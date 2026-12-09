@@ -300,7 +300,7 @@ export default function Composer({ handle, name, question, paused, viewerName = 
         {followToken ? (
           <div className="follow-card">
             <p className="lede" style={{ maxWidth: '40ch' }}>
-              احفظ اللينك ده. رد {name} عليك هيظهر عليه، ومحدش غيرك هيشوفه.
+              احفظ اللينك ده. رد {name} عليك هيظهر عليه، وتقدر تبعته لأي حد انت عايزه.
             </p>
             <div className="cta-row" style={{ justifyContent: 'center' }}>
               <CopyButton text={`/t/${followToken}`} label="انسخ لينك الرد" className="btn btn-primary" />

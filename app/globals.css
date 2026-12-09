@@ -1039,3 +1039,18 @@ html[data-theme="dark"] .switch { background: rgba(244, 239, 227, 0.1); }
   border-radius: 12px;
   background: #000;
 }
+
+/* share block on the follow-up page */
+.share-link {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px dashed var(--line-2);
+  border-radius: 14px;
+}
+.share-link-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
