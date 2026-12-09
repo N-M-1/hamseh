@@ -1,6 +1,7 @@
 import Link from 'next/link';
+import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
-import { getTokenIndex, getMessage, getProfile } from '@/lib/store';
+import { getTokenIndex, getMessage, getProfile, saveMessage, looksLikeBrowser } from '@/lib/store';
 import { formatStamp } from '@/lib/format';
 import MessageMedia from '@/components/MessageMedia';
 import CopyButton from '@/components/CopyButton';
@@ -20,6 +21,14 @@ export default async function FollowPage({ params }) {
 
   const message = await getMessage(pointer.handle, pointer.id);
   if (!message) notFound();
+
+  // Someone opened the link in a browser: that is the read the page owner sees
+  // as two blue ticks. Recorded once and kept.
+  const ua = (await headers()).get('user-agent') || '';
+  if (message.privateReply && !message.privateReplyReadAt && looksLikeBrowser(ua)) {
+    message.privateReplyReadAt = Date.now();
+    await saveMessage(pointer.handle, message);
+  }
 
   const profile = await getProfile(pointer.handle);
   const pageName = profile ? profile.name : pointer.handle;

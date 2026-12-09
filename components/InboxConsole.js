@@ -73,13 +73,25 @@ export default function InboxConsole() {
   }, [load]);
 
   useEffect(() => {
-    function onFocus() {
+    const busyTyping = () => {
       const tag = (document.activeElement?.tagName || '').toLowerCase();
-      if (tag === 'input' || tag === 'textarea') return;
+      return tag === 'input' || tag === 'textarea';
+    };
+    function onFocus() {
+      if (busyTyping()) return;
       load();
     }
+    // The tick turns blue when the whisper author opens the reply link, which
+    // can happen while the inbox is already open.
+    const tick = setInterval(() => {
+      if (document.visibilityState !== 'visible' || busyTyping()) return;
+      load();
+    }, 20000);
     window.addEventListener('focus', onFocus);
-    return () => window.removeEventListener('focus', onFocus);
+    return () => {
+      clearInterval(tick);
+      window.removeEventListener('focus', onFocus);
+    };
   }, [load]);
 
   const messages = data?.messages || [];
