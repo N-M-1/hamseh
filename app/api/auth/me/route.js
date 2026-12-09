@@ -21,7 +21,10 @@ export async function GET() {
   // The cookie is fine but the record could not be read this time. Say so
   // instead of reporting a signed-out visitor.
   if (uid && !user) {
-    return NextResponse.json({ error: 'lookup', retry: true }, { status: 503 });
+    return NextResponse.json(
+      { error: 'lookup', retry: true, google: Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) },
+      { status: 503 }
+    );
   }
 
   const res = NextResponse.json({

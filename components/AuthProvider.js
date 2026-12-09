@@ -29,7 +29,8 @@ export default function AuthProvider({ children }) {
       const data = await res.json();
       // A failed check is not a sign-out: keep whoever was already signed in.
       if (res.ok) setUser(data.user || null);
-      setGoogle(Boolean(data.google));
+      // Never let a failed check hide the Google button.
+      if (typeof data.google === 'boolean') setGoogle(data.google);
     } catch {
       /* network hiccup: leave the session as it was */
     } finally {
