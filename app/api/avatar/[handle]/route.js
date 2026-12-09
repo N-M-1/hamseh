@@ -17,7 +17,7 @@ export async function GET(_req, { params }) {
   return new Response(res.body, {
     headers: {
       'content-type': res.headers.get('content-type') || 'image/webp',
-      'cache-control': 'public, max-age=60',
+      'cache-control': 'private, max-age=0, must-revalidate',
     },
   });
 }
