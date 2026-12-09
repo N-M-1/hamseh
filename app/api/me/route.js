@@ -43,6 +43,7 @@ export async function GET() {
       status: m.status || 'new',
       reply: m.reply || '',
       repliedAt: m.repliedAt || null,
+      authorName: m.authorName || '',
     })),
     counts: {
       total: messages.length,

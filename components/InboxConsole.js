@@ -328,7 +328,9 @@ export default function InboxConsole() {
                 >
                   <span className="dotmark" data-new={message.status === 'new'} />
                   <span className="row-text">{message.text.replace(/\s+/g, ' ')}</span>
-                  <span className="row-sub">{formatStamp(message.createdAt)}</span>
+                  <span className="row-sub">
+                    {message.authorName ? `باسم ${message.authorName}` : formatStamp(message.createdAt)}
+                  </span>
                 </button>
               ))
             )}
@@ -350,6 +352,12 @@ export default function InboxConsole() {
                       ? 'مؤرشف'
                       : 'مقروء'}
                   </span>
+                  {current.authorName ? (
+                    <span className="chip">
+                      <span className="chip-dot" />
+                      {current.authorName}
+                    </span>
+                  ) : null}
                   <span className="mono">{formatStamp(current.createdAt)}</span>
                 </div>
                 <div className="pane-actions">
@@ -367,7 +375,7 @@ export default function InboxConsole() {
                 <div className="letter-foot">
                   <span className="seal">
                     <span className="seal-dot" aria-hidden="true" />
-                    مجهولة
+                    {current.authorName || 'مجهولة'}
                   </span>
                   <span className="mono">{formatStamp(current.createdAt)}</span>
                 </div>
