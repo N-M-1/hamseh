@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { formatStamp } from '@/lib/format';
 import CopyButton from '@/components/CopyButton';
 import MessageMedia from '@/components/MessageMedia';
+import ReplyTicks from '@/components/ReplyTicks';
 
 function rowLabel(message) {
   if (message.text) return message.text.replace(/\s+/g, ' ');
@@ -69,6 +70,16 @@ export default function InboxConsole() {
 
   useEffect(() => {
     load();
+  }, [load]);
+
+  useEffect(() => {
+    function onFocus() {
+      const tag = (document.activeElement?.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea') return;
+      load();
+    }
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
   }, [load]);
 
   const messages = data?.messages || [];
@@ -356,7 +367,13 @@ export default function InboxConsole() {
                   <span className="dotmark" data-new={message.status === 'new'} />
                   <span className="row-text">{rowLabel(message)}</span>
                   <span className="row-sub">
-                    {message.privateReply ? 'خاص · ' : message.reply ? 'علني · ' : ''}
+                    {message.privateReply ? (
+                      <>
+                        <ReplyTicks read={Boolean(message.privateReplyReadAt)} /> خاص ·{' '}
+                      </>
+                    ) : message.reply ? (
+                      'علني · '
+                    ) : null}
                     {message.authorName ? `باسم ${message.authorName}` : formatStamp(message.createdAt)}
                   </span>
                 </button>
@@ -450,7 +467,10 @@ export default function InboxConsole() {
 
               {current.privateReply ? (
                 <div className="reply" data-private="true">
-                  <div className="reply-label">ردّك الخاص — انت واللي كتب الهمسة بس</div>
+                  <div className="reply-label">
+                    <span>ردّك الخاص — انت واللي كتب الهمسة بس</span>
+                    <ReplyTicks read={Boolean(current.privateReplyReadAt)} withLabel />
+                  </div>
                   <div className="reply-body">{current.privateReply}</div>
                   <div className="reply-actions">
                     <button

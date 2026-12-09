@@ -1054,3 +1054,26 @@ html[data-theme="dark"] .switch { background: rgba(244, 239, 227, 0.1); }
   justify-content: space-between;
   gap: 10px;
 }
+
+/* private-reply read receipt: one gray tick until the whisper author opens it,
+   two blue ticks after */
+.ticks {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #9aa3af;
+  vertical-align: -1px;
+}
+.ticks svg { display: block; }
+.ticks path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ticks-read { color: #2f8fff; }
+.ticks-word { font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.04em; color: var(--ink-3); }
+.ticks-read .ticks-word { color: #2f8fff; }
+.row-sub .ticks { margin-inline-end: 4px; }
+.reply-label { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }

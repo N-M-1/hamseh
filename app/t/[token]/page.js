@@ -4,6 +4,7 @@ import { getTokenIndex, getMessage, getProfile } from '@/lib/store';
 import { formatStamp } from '@/lib/format';
 import MessageMedia from '@/components/MessageMedia';
 import CopyButton from '@/components/CopyButton';
+import ReadBeacon from '@/components/ReadBeacon';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,6 +30,8 @@ export default async function FollowPage({ params }) {
       <Link href={`/u/${pointer.handle}`} className="mono" style={{ textDecoration: 'none' }}>
         → {pageName}
       </Link>
+
+      {message.privateReply ? <ReadBeacon token={token} /> : null}
 
       <div className="stack" style={{ marginBlockStart: 18 }}>
         <div className="compose-head">

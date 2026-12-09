@@ -33,6 +33,7 @@ function payload(message) {
     repliedAt: message.repliedAt || null,
     privateReply: message.privateReply || '',
     privateReplyAt: message.privateReplyAt || null,
+    privateReplyReadAt: message.privateReplyReadAt || null,
   };
 }
 
@@ -62,6 +63,7 @@ export async function POST(req, { params }) {
       // Private: only the page owner and the person who wrote the whisper.
       next.privateReply = reply;
       next.privateReplyAt = Date.now();
+      next.privateReplyReadAt = null;
       if (next.status === 'new') next.status = 'read';
     } else {
       next.reply = reply;
@@ -72,6 +74,7 @@ export async function POST(req, { params }) {
     if (isPrivate) {
       next.privateReply = '';
       next.privateReplyAt = null;
+      next.privateReplyReadAt = null;
     } else {
       next.reply = '';
       next.repliedAt = null;

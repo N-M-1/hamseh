@@ -46,6 +46,7 @@ export async function GET() {
       repliedAt: m.repliedAt || null,
       privateReply: m.privateReply || '',
       privateReplyAt: m.privateReplyAt || null,
+      privateReplyReadAt: m.privateReplyReadAt || null,
       authorName: m.authorName || '',
       authorHandle: m.authorHandle || '',
       authorAlias: m.authorAlias || '',
