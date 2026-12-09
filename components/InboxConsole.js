@@ -35,7 +35,9 @@ export default function InboxConsole() {
   const [tab, setTab] = useState('all');
   const [selected, setSelected] = useState(null);
   const [reply, setReply] = useState('');
-  const [replyPrivate, setReplyPrivate] = useState(false);
+  // A reply starts private: only the person who wrote the whisper sees it. The
+  // owner flips the switch when they want it on the page too.
+  const [replyPrivate, setReplyPrivate] = useState(true);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState('');
   const [settings, setSettings] = useState({ name: '', bio: '', question: '' });
@@ -137,7 +139,7 @@ export default function InboxConsole() {
   function openMessage(message) {
     setSelected(message.id);
     setReply('');
-    setReplyPrivate(false);
+    setReplyPrivate(true);
     if (message.status === 'new') {
       patchLocal(message.id, { status: 'read' });
       sendAction(message.id, 'read');
