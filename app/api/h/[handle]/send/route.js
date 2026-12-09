@@ -52,8 +52,17 @@ export async function POST(req, { params }) {
   if (body.signed === true) {
     const uid = await currentUserId();
     const user = uid ? await getUserById(uid) : null;
-    authorName = (user && user.name ? String(user.name) : '').slice(0, 40);
-    authorHandle = (user && user.handle ? String(user.handle) : '').slice(0, 20);
+    if (user && user.handle) {
+      const senderProfile = await getProfile(String(user.handle));
+      const shownName =
+        senderProfile && senderProfile.name
+          ? String(senderProfile.name)
+          : user.name
+            ? String(user.name)
+            : '';
+      authorName = shownName.slice(0, 40);
+      authorHandle = String(user.handle).slice(0, 20);
+    }
   }
 
   const message = {
