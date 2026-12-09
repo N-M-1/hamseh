@@ -4,6 +4,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { formatStamp } from '@/lib/format';
 import CopyButton from '@/components/CopyButton';
+import MessageMedia from '@/components/MessageMedia';
+
+function rowLabel(message) {
+  if (message.text) return message.text.replace(/\s+/g, ' ');
+  const media = Array.isArray(message.media) ? message.media : [];
+  const hasImage = media.some((item) => item.kind === 'image');
+  const hasAudio = media.some((item) => item.kind === 'audio');
+  if (hasImage && hasAudio) return 'صورة وڤويس';
+  if (hasImage) return 'صورة';
+  if (hasAudio) return 'ڤويس';
+  return '—';
+}
 
 const TABS = [
   { id: 'new', label: 'جديد' },
@@ -327,7 +339,7 @@ export default function InboxConsole() {
                   onClick={() => openMessage(message)}
                 >
                   <span className="dotmark" data-new={message.status === 'new'} />
-                  <span className="row-text">{message.text.replace(/\s+/g, ' ')}</span>
+                  <span className="row-text">{rowLabel(message)}</span>
                   <span className="row-sub">
                     {message.authorName ? `باسم ${message.authorName}` : formatStamp(message.createdAt)}
                   </span>
@@ -371,7 +383,8 @@ export default function InboxConsole() {
               </div>
 
               <article className="letter">
-                <div className="letter-body">{current.text}</div>
+                <MessageMedia handle={data.profile.handle} id={current.id} media={current.media} />
+                {current.text ? <div className="letter-body">{current.text}</div> : null}
                 <div className="letter-foot">
                   <span className="seal">
                     <img

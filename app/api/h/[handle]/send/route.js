@@ -7,6 +7,26 @@ import { HANDLE_RE, cleanText, moderate } from '@/lib/safety';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+const MAX_MEDIA = 4;
+
+function cleanMedia(raw, handle) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  for (const item of raw.slice(0, MAX_MEDIA)) {
+    if (!item) continue;
+    const url = String(item.url || '');
+    const mime = String(item.mime || '').slice(0, 60);
+    const kind = item.kind === 'audio' ? 'audio' : item.kind === 'image' ? 'image' : '';
+    if (!kind) continue;
+    if (!/^https:\/\/[a-z0-9-]+\.blob\.vercel-storage\.com\//i.test(url)) continue;
+    if (!url.includes(`/u/${handle}/media/`)) continue;
+    if (kind === 'image' && !/^image\//.test(mime)) continue;
+    if (kind === 'audio' && !/^audio\//.test(mime)) continue;
+    out.push({ url, kind, mime, bytes: Number(item.bytes) || 0 });
+  }
+  return out;
+}
+
 export async function POST(req, { params }) {
   const { handle } = await params;
   if (!HANDLE_RE.test(handle)) {
@@ -28,14 +48,20 @@ export async function POST(req, { params }) {
     return NextResponse.json({ error: 'طلب غير صالح' }, { status: 400 });
   }
 
+  const media = cleanMedia(body.media, handle);
   const text = cleanText(body.text, 400);
-  if (text.length < 2) {
+  if (!text && !media.length) {
+    return NextResponse.json({ error: 'اكتب همستك الأول.' }, { status: 400 });
+  }
+  if (text && text.length < 2 && !media.length) {
     return NextResponse.json({ error: 'اكتب همستك الأول.' }, { status: 400 });
   }
 
-  const verdict = moderate(text);
-  if (!verdict.ok) {
-    return NextResponse.json({ error: verdict.reason }, { status: 400 });
+  if (text) {
+    const verdict = moderate(text);
+    if (!verdict.ok) {
+      return NextResponse.json({ error: verdict.reason }, { status: 400 });
+    }
   }
 
   const ip = ipHash(req);
@@ -73,6 +99,7 @@ export async function POST(req, { params }) {
     reply: '',
     repliedAt: null,
     ipHash: ip,
+    media,
     authorName,
     authorHandle,
   };

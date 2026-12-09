@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getProfile, getMessage, saveMessage, deleteMessage } from '@/lib/store';
+import { getProfile, getMessage, saveMessage, deleteMessage, dropBlob } from '@/lib/store';
 import { currentUserId } from '@/lib/auth';
 import { getUserById } from '@/lib/users';
 import { cleanText, moderate } from '@/lib/safety';
@@ -62,6 +62,7 @@ export async function POST(req, { params }) {
     message: {
       id: next.id,
       text: next.text,
+      media: Array.isArray(next.media) ? next.media : [],
       createdAt: next.createdAt,
       status: next.status,
       reply: next.reply || '',
@@ -73,6 +74,10 @@ export async function POST(req, { params }) {
 export async function DELETE(req, { params }) {
   const loaded = await load(params);
   if (loaded.error) return loaded.error;
+
+  const media = Array.isArray(loaded.message.media) ? loaded.message.media : [];
+  await Promise.all(media.map((item) => dropBlob(item && item.url)));
+
   await deleteMessage(loaded.handle, loaded.message.id);
   return NextResponse.json({ ok: true });
 }

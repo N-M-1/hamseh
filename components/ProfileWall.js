@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import MessageMedia from '@/components/MessageMedia';
 
 function ConfirmDelete({ onConfirm, className = '' }) {
   const [armed, setArmed] = useState(false);
@@ -339,7 +340,8 @@ export default function ProfileWall({ handle, owner, name, bio, question, avatar
             return (
               <article className="exchange rise" key={message.id}>
                 <div className="letter">
-                  <div className="letter-body">{message.text}</div>
+                  <MessageMedia handle={handle} id={message.id} media={message.media} />
+                  {message.text ? <div className="letter-body">{message.text}</div> : null}
                   <div className="letter-foot">
                     <span className="seal">
                       <img

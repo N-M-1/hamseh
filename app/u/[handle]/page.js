@@ -80,6 +80,7 @@ export default async function ProfilePage({ params }) {
         messages={published.map((m) => ({
           id: m.id,
           text: m.text,
+          media: Array.isArray(m.media) ? m.media : [],
           reply: m.reply || '',
           by: m.by || '',
           authorName: m.authorName || '',

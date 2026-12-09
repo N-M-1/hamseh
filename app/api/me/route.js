@@ -39,6 +39,7 @@ export async function GET() {
     messages: messages.map((m) => ({
       id: m.id,
       text: m.text,
+      media: Array.isArray(m.media) ? m.media : [],
       createdAt: m.createdAt,
       status: m.status || 'new',
       reply: m.reply || '',
