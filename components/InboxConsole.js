@@ -381,6 +381,11 @@ export default function InboxConsole() {
                       <span className="chip-dot" />
                       {current.authorName}
                     </span>
+                  ) : current.authorAlias ? (
+                    <span className="chip">
+                      <span className="chip-dot" />
+                      {current.authorAlias}
+                    </span>
                   ) : null}
                   <span className="mono">{formatStamp(current.createdAt)}</span>
                 </div>
@@ -408,7 +413,7 @@ export default function InboxConsole() {
                       }
                       alt=""
                     />
-                    {current.authorName || 'مجهولة'}
+                    {current.authorName || current.authorAlias || 'مجهولة'}
                   </span>
                   <span className="mono">{formatStamp(current.createdAt)}</span>
                 </div>

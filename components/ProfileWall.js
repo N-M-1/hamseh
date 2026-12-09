@@ -349,7 +349,11 @@ export default function ProfileWall({ handle, owner, name, bio, question, avatar
                         src={pic ? `/api/avatar/${pic}` : '/avatar-default.webp'}
                         alt=""
                       />
-                      {signed ? message.authorName : message.by === 'owner' ? 'منك' : 'مجهولة'}
+                      {signed
+                        ? message.authorName
+                        : message.by === 'owner'
+                          ? 'منك'
+                          : message.authorAlias || 'مجهولة'}
                     </span>
                     <span className="mono">ردّ علني</span>
                     {owner ? <ConfirmDelete onConfirm={() => dropMessage(message.id)} /> : null}

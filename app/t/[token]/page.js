@@ -39,7 +39,7 @@ export default async function FollowPage({ params }) {
           <MessageMedia handle={pointer.handle} id={message.id} media={message.media || []} />
           {message.text ? <div className="letter-body">{message.text}</div> : null}
           <div className="letter-foot">
-            <span className="seal">مجهولة</span>
+            <span className="seal">{message.authorName || message.authorAlias || 'مجهولة'}</span>
             <span className="mono">{formatStamp(message.createdAt)}</span>
           </div>
         </article>

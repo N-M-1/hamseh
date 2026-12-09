@@ -85,6 +85,7 @@ export default async function ProfilePage({ params }) {
           by: m.by || '',
           authorName: m.authorName || '',
           authorHandle: m.authorHandle || '',
+          authorAlias: m.authorAlias || '',
         }))}
       />
 

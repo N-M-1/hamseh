@@ -1,5 +1,15 @@
 import { NextResponse } from 'next/server';
-import { getProfile, saveMessage, newId, newToken, saveTokenIndex, saveSentIndex, ipHash, hitLimit } from '@/lib/store';
+import {
+  getProfile,
+  saveMessage,
+  newId,
+  newToken,
+  saveTokenIndex,
+  saveSentIndex,
+  aliasFromId,
+  ipHash,
+  hitLimit,
+} from '@/lib/store';
 import { currentUserId } from '@/lib/auth';
 import { getUserById } from '@/lib/users';
 import { HANDLE_RE, cleanText, moderate } from '@/lib/safety';
@@ -93,8 +103,9 @@ export async function POST(req, { params }) {
     }
   }
 
+  const messageId = newId();
   const message = {
-    id: newId(),
+    id: messageId,
     text,
     createdAt: Date.now(),
     status: 'new',
@@ -107,6 +118,7 @@ export async function POST(req, { params }) {
     authorName,
     authorHandle,
     authorUid,
+    authorAlias: authorName ? '' : aliasFromId(messageId),
   };
   await saveMessage(handle, message);
 
