@@ -920,3 +920,7 @@ html[data-theme="dark"] .switch { background: rgba(244, 239, 227, 0.1); }
   padding: 0 2px;
 }
 .media-chip button:hover { color: var(--accent); }
+
+.reply-toggle { margin-block: 4px 10px; }
+.reply[data-private="true"] { border-inline-start-color: var(--ink-3); }
+.reply[data-private="true"] .reply-label { color: var(--ink-3); }

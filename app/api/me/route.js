@@ -43,6 +43,7 @@ export async function GET() {
       createdAt: m.createdAt,
       status: m.status || 'new',
       reply: m.reply || '',
+      replyPrivate: !!m.replyPrivate,
       repliedAt: m.repliedAt || null,
       authorName: m.authorName || '',
       authorHandle: m.authorHandle || '',

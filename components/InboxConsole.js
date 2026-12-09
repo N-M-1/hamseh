@@ -30,6 +30,7 @@ export default function InboxConsole() {
   const [tab, setTab] = useState('all');
   const [selected, setSelected] = useState(null);
   const [reply, setReply] = useState('');
+  const [replyPrivate, setReplyPrivate] = useState(false);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState('');
   const [settings, setSettings] = useState({ name: '', bio: '', question: '' });
@@ -109,6 +110,7 @@ export default function InboxConsole() {
   function openMessage(message) {
     setSelected(message.id);
     setReply(message.reply || '');
+    setReplyPrivate(Boolean(message.replyPrivate));
     if (message.status === 'new') {
       patchLocal(message.id, { status: 'read' });
       sendAction(message.id, 'read');
@@ -118,9 +120,9 @@ export default function InboxConsole() {
   async function publish() {
     if (!current) return;
     setBusy(true);
-    const updated = await sendAction(current.id, 'publish', { reply });
+    const updated = await sendAction(current.id, 'publish', { reply, private: replyPrivate });
     setBusy(false);
-    if (updated) flash('اتنشر على صفحتك');
+    if (updated) flash(replyPrivate ? 'الرد الخاص اتحفظ' : 'اتنشر على صفحتك');
   }
 
   async function unpublish() {
@@ -341,6 +343,7 @@ export default function InboxConsole() {
                   <span className="dotmark" data-new={message.status === 'new'} />
                   <span className="row-text">{rowLabel(message)}</span>
                   <span className="row-sub">
+                    {message.replyPrivate ? 'خاص · ' : ''}
                     {message.authorName ? `باسم ${message.authorName}` : formatStamp(message.createdAt)}
                   </span>
                 </button>
@@ -402,25 +405,38 @@ export default function InboxConsole() {
                 </div>
               </article>
 
-              {current.status === 'published' && current.reply ? (
-                <div className="reply">
-                  <div className="reply-label">ردّك العلني</div>
+              {current.reply ? (
+                <div className="reply" data-private={current.replyPrivate ? 'true' : 'false'}>
+                  <div className="reply-label">
+                    {current.replyPrivate ? 'ردك الخاص — انت بس اللي شايفه' : 'ردّك العلني'}
+                  </div>
                   <div className="reply-body">{current.reply}</div>
                 </div>
               ) : null}
 
               <div className="reply-box">
                 <label className="field-label" htmlFor="reply">
-                  {current.status === 'published' ? 'تعديل الرد' : 'رد علني'}
+                  {replyPrivate ? 'رد خاص' : current.status === 'published' ? 'تعديل الرد العلني' : 'رد علني'}
                   <span className="field-hint" dir="ltr">{reply.length} / 400</span>
                 </label>
+                <div className="toggle reply-toggle">
+                  <span>{replyPrivate ? 'خاص — انت بس' : 'علني — أي حد يشوفه'}</span>
+                  <button
+                    type="button"
+                    className="switch"
+                    role="switch"
+                    aria-checked={replyPrivate}
+                    aria-label="رد خاص"
+                    onClick={() => setReplyPrivate((value) => !value)}
+                  />
+                </div>
                 <textarea
                   id="reply"
                   ref={replyRef}
                   value={reply}
                   maxLength={400}
                   onChange={(event) => setReply(event.target.value)}
-                  placeholder="الرد بيظهر على صفحتك"
+                  placeholder={replyPrivate ? 'الرد ده مش هيظهر على صفحتك' : 'الرد بيظهر على صفحتك'}
                 />
                 <div className="pane-actions">
                   <button
@@ -429,7 +445,7 @@ export default function InboxConsole() {
                     onClick={publish}
                     disabled={busy || reply.trim().length < 2}
                   >
-                    {current.status === 'published' ? 'حدّث' : 'انشر'}
+                    {replyPrivate ? 'احفظ الرد الخاص' : current.status === 'published' ? 'حدّث' : 'انشر'}
                   </button>
                   {current.status === 'published' ? (
                     <button className="btn btn-ghost btn-sm" type="button" onClick={unpublish} disabled={busy}>

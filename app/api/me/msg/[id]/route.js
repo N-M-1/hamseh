@@ -43,11 +43,14 @@ export async function POST(req, { params }) {
     if (reply.length < 2) return NextResponse.json({ error: 'اكتب الرد الأول' }, { status: 400 });
     const verdict = moderate(reply);
     if (!verdict.ok) return NextResponse.json({ error: verdict.reason }, { status: 400 });
+    const isPrivate = body.private === true;
     next.reply = reply;
     next.repliedAt = Date.now();
-    next.status = 'published';
+    next.replyPrivate = isPrivate;
+    next.status = isPrivate ? 'read' : 'published';
   } else if (action === 'unpublish') {
     next.status = 'read';
+    next.replyPrivate = false;
   } else if (action === 'archive') {
     next.status = 'archived';
   } else if (action === 'restore') {
@@ -66,6 +69,7 @@ export async function POST(req, { params }) {
       createdAt: next.createdAt,
       status: next.status,
       reply: next.reply || '',
+      replyPrivate: !!next.replyPrivate,
       repliedAt: next.repliedAt || null,
     },
   });
