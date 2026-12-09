@@ -34,15 +34,13 @@ export default async function ProfilePage({ params }) {
         <div className="profile-top">
           <div className="rise">
             <span className="handle" dir="ltr">/u/{handle}</span>
-            {profile.avatarUrl ? (
-              <div>
-                <img
-                  className="avatar avatar-lg"
-                  src={`/api/avatar/${handle}?v=${profile.avatarV || 0}`}
-                  alt=""
-                />
-              </div>
-            ) : null}
+            <div>
+              <img
+                className="avatar avatar-lg"
+                src={`/api/avatar/${handle}?v=${profile.avatarV || 0}`}
+                alt=""
+              />
+            </div>
             <h1 className="profile-name">{profile.name}</h1>
             {profile.bio ? <p className="profile-bio">{profile.bio}</p> : null}
             <p className="mono" id="wall-count" style={{ marginBlockStart: 8 }}>

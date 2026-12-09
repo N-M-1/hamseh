@@ -342,18 +342,11 @@ export default function ProfileWall({ handle, owner, name, bio, question, avatar
                   <div className="letter-body">{message.text}</div>
                   <div className="letter-foot">
                     <span className="seal">
-                      {pic ? (
-                        <img
-                          className="avatar avatar-xs"
-                          src={`/api/avatar/${pic}`}
-                          alt=""
-                          onError={(event) => {
-                            event.currentTarget.style.display = 'none';
-                          }}
-                        />
-                      ) : (
-                        <span className="seal-dot" aria-hidden="true" />
-                      )}
+                      <img
+                        className="avatar avatar-xs"
+                        src={pic ? `/api/avatar/${pic}` : '/avatar-default.webp'}
+                        alt=""
+                      />
                       {signed ? message.authorName : message.by === 'owner' ? 'منك' : 'مجهولة'}
                     </span>
                     <span className="mono">ردّ علني</span>
