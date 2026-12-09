@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getUserByEmail, createUser } from '@/lib/users';
-import { attachSession } from '@/lib/auth';
+import { attachSession, verifyState } from '@/lib/auth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -19,7 +19,10 @@ export async function GET(req) {
   if (!clientId || !clientSecret) {
     return NextResponse.redirect(`${origin}/?auth=off`);
   }
-  if (!code || !state || state !== expected) {
+  // The state cookie is the primary check. If the browser dropped it during the
+  // trip to Google, a correctly signed state still proves the flow started here.
+  const stateOk = state && (state === expected || (!expected && verifyState(state)));
+  if (!code || !state || !stateOk) {
     return NextResponse.redirect(`${origin}/?auth=state`);
   }
 
@@ -45,6 +48,8 @@ export async function GET(req) {
     const email = String(profile.email || '').toLowerCase();
     if (!email) return NextResponse.redirect(`${origin}/?auth=email`);
 
+    // getUserByEmail already retries; creating a second account for an email
+    // that already has one would strand the person on an empty page.
     let user = await getUserByEmail(email);
     if (!user) {
       user = await createUser({ email, name: profile.name || '', provider: 'google' });

@@ -27,10 +27,11 @@ export default function AuthProvider({ children }) {
     try {
       const res = await fetch('/api/auth/me', { cache: 'no-store' });
       const data = await res.json();
-      setUser(data.user || null);
+      // A failed check is not a sign-out: keep whoever was already signed in.
+      if (res.ok) setUser(data.user || null);
       setGoogle(Boolean(data.google));
     } catch {
-      setUser(null);
+      /* network hiccup: leave the session as it was */
     } finally {
       setReady(true);
     }

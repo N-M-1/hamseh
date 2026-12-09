@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getProfile, getMessage, saveMessage, deleteMessage, dropBlob } from '@/lib/store';
 import { currentUserId } from '@/lib/auth';
-import { getUserById } from '@/lib/users';
+import { getUserByIdStable } from '@/lib/users';
 import { cleanText, moderate } from '@/lib/safety';
 
 export const runtime = 'nodejs';
@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 async function load(params) {
   const uid = await currentUserId();
   if (!uid) return { error: NextResponse.json({ error: 'محتاج تسجيل دخول', code: 'auth' }, { status: 401 }) };
-  const user = await getUserById(uid);
+  const user = await getUserByIdStable(uid);
   if (!user || !user.handle) return { error: NextResponse.json({ error: 'مفيش صفحة' }, { status: 404 }) };
   const profile = await getProfile(user.handle);
   if (!profile || profile.ownerId !== uid) {

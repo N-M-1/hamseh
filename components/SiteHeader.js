@@ -24,7 +24,14 @@ export default function SiteHeader() {
               <Link className="btn btn-ghost btn-sm" href="/inbox">
                 صندوقي
               </Link>
-              <button type="button" className="link-quiet" onClick={signOut}>
+              <button
+                type="button"
+                className="link-quiet"
+                onClick={() => {
+                  // One stray tap next to «صندوقي» should not sign anyone out.
+                  if (window.confirm('تسجيل الخروج؟')) signOut();
+                }}
+              >
                 خروج
               </button>
             </>

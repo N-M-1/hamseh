@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
+import { cookies } from 'next/headers';
 import { getProfile, saveProfile, listMessages } from '@/lib/store';
-import { currentUserId, publicUser } from '@/lib/auth';
-import { getUserById } from '@/lib/users';
+import { COOKIE, currentUserId, publicUser, sessionAgeDays, attachSession } from '@/lib/auth';
+import { getUserByIdStable } from '@/lib/users';
 import { cleanLine, moderate } from '@/lib/safety';
 
 export const runtime = 'nodejs';
@@ -10,7 +11,7 @@ export const dynamic = 'force-dynamic';
 async function context() {
   const uid = await currentUserId();
   if (!uid) return { error: NextResponse.json({ error: 'محتاج تسجيل دخول', code: 'auth' }, { status: 401 }) };
-  const user = await getUserById(uid);
+  const user = await getUserByIdStable(uid);
   if (!user) return { error: NextResponse.json({ error: 'محتاج تسجيل دخول', code: 'auth' }, { status: 401 }) };
   const profile = user.handle ? await getProfile(user.handle) : null;
   if (!profile || profile.ownerId !== uid) {
@@ -26,7 +27,7 @@ export async function GET() {
     return NextResponse.json({ user: publicUser(ctx.user), profile: null, messages: [], counts: { total: 0, unread: 0, published: 0 } });
   }
   const messages = await listMessages(ctx.profile.handle);
-  return NextResponse.json({
+  const res = NextResponse.json({
     user: publicUser(ctx.user),
     profile: {
       handle: ctx.profile.handle,
@@ -57,6 +58,11 @@ export async function GET() {
       published: messages.filter((m) => m.status === 'published').length,
     },
   });
+
+  const token = (await cookies()).get(COOKIE)?.value;
+  const daysLeft = sessionAgeDays(token);
+  if (daysLeft !== null && daysLeft < 60) return attachSession(res, ctx.user.uid);
+  return res;
 }
 
 export async function PATCH(req) {
