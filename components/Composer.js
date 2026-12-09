@@ -65,6 +65,7 @@ export default function Composer({ handle, name, question, paused, viewerName = 
   const [state, setState] = useState('idle');
   const [followToken, setFollowToken] = useState('');
   const [gender, setGender] = useState('m');
+  const [aliasName, setAliasName] = useState('');
   const [error, setError] = useState('');
   const [busyMedia, setBusyMedia] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -208,6 +209,7 @@ export default function Composer({ handle, name, question, paused, viewerName = 
           text,
           signed,
           aliasGender: gender,
+          aliasName,
           media: media.map((item) => ({
             url: item.url,
             kind: item.kind,
@@ -271,6 +273,7 @@ export default function Composer({ handle, name, question, paused, viewerName = 
               setText('');
               setMedia([]);
               setFollowToken('');
+              setAliasName('');
               setState('idle');
             }}
           >
@@ -323,7 +326,7 @@ export default function Composer({ handle, name, question, paused, viewerName = 
                 aria-pressed={gender === 'm'}
                 onClick={() => setGender('m')}
               >
-                مجهول
+                مجهول | ولد
               </button>
               <button
                 type="button"
@@ -332,9 +335,20 @@ export default function Composer({ handle, name, question, paused, viewerName = 
                 aria-pressed={gender === 'f'}
                 onClick={() => setGender('f')}
               >
-                مجهولة
+                مجهولة | بنت
               </button>
             </div>
+          ) : null}
+
+          {!signed ? (
+            <input
+              className="alias-name"
+              value={aliasName}
+              maxLength={18}
+              placeholder="اسم مستعار… (اختياري)"
+              aria-label="اسم مستعار"
+              onChange={(event) => setAliasName(event.target.value)}
+            />
           ) : null}
 
           <textarea

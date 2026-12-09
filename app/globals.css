@@ -990,3 +990,18 @@ html[data-theme="dark"] .switch { background: rgba(244, 239, 227, 0.1); }
   color: var(--accent);
   background: var(--accent-wash);
 }
+
+.alias-name {
+  width: 100%;
+  max-width: 320px;
+  height: 36px;
+  padding-inline: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper-2);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.86rem;
+}
+.alias-name::placeholder { color: var(--ink-3); }
+.alias-name:focus { outline: none; border-color: var(--line-2); }

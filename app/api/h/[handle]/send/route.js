@@ -12,7 +12,7 @@ import {
 } from '@/lib/store';
 import { currentUserId } from '@/lib/auth';
 import { getUserById } from '@/lib/users';
-import { HANDLE_RE, cleanText, moderate } from '@/lib/safety';
+import { HANDLE_RE, cleanLine, cleanText, moderate } from '@/lib/safety';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -104,6 +104,13 @@ export async function POST(req, { params }) {
   }
 
   const gender = body.aliasGender === 'f' ? 'f' : 'm';
+  const aliasName = cleanLine(body.aliasName, 18);
+  if (aliasName) {
+    const aliasVerdict = moderate(aliasName);
+    if (!aliasVerdict.ok) {
+      return NextResponse.json({ error: aliasVerdict.reason }, { status: 400 });
+    }
+  }
   const messageId = newId();
   const message = {
     id: messageId,
@@ -120,7 +127,7 @@ export async function POST(req, { params }) {
     authorHandle,
     authorUid,
     authorGender: authorName ? '' : gender,
-    authorAlias: authorName ? '' : aliasFromId(messageId, gender === 'f'),
+    authorAlias: authorName ? '' : aliasName || aliasFromId(messageId, gender === 'f'),
   };
   await saveMessage(handle, message);
 
